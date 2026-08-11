@@ -1,0 +1,167 @@
+# Car Inventory Manager — Application Specification
+
+Build a working **Car Inventory Manager** using the provided boilerplate.
+
+## Core Requirements
+
+### 1. Car Inventory
+
+Display a list of cars fetched through **Apollo Client** from a mock **GraphQL API** served using **MSW (Mock Service Worker)**.
+
+Implement a GraphQL query named:
+
+`GetCars`
+
+Each car should contain at least:
+
+* `id`
+* `make`
+* `model`
+* `year`
+* `color`
+* image information if available
+
+The application must use Apollo Client to execute the GraphQL query rather than importing mock data directly into UI components.
+
+### 2. Search
+
+Add a search bar that filters the displayed cars by **model**.
+
+Requirements:
+
+* Search should be case-insensitive.
+* Results should update as the search value changes.
+* An empty search should display all cars.
+* Display an appropriate empty state when no cars match the search.
+
+### 3. Sorting
+
+Allow the user to sort cars by:
+
+* Year
+* Make
+
+Sorting should work together with the search functionality.
+
+For make sorting, sort alphabetically.
+
+For year sorting, provide a sensible consistent ordering such as newest-to-oldest.
+
+### 4. Testing
+
+Provide an acceptable automated test suite covering the application's important behavior.
+
+Tests should cover at least:
+
+* Rendering cars returned from the mocked GraphQL API.
+* Search/filter behavior.
+* Sorting by make.
+* Sorting by year.
+* Loading and/or error states where appropriate.
+
+Use the testing tools already included in the provided boilerplate whenever possible.
+
+The final application must pass the existing test suite and production build.
+
+## Optional / Preferred Requirements
+
+Implement these when compatible with the existing boilerplate and architecture.
+
+### 5. useCars Custom Hook
+
+Extract car-fetching GraphQL logic into a reusable:
+
+`useCars()`
+
+custom hook.
+
+The hook should encapsulate the `GetCars` query and expose the data/state needed by the UI.
+
+### 6. Responsive Car Images
+
+Each car should support responsive images based on viewport width:
+
+* Mobile: viewport width ≤ 640px
+* Tablet: viewport width 641px–1023px
+* Desktop: viewport width ≥ 1024px
+
+Render the appropriate car image for the current viewport.
+
+Prefer standards-based responsive image behavior such as `<picture>` and `<source>` where appropriate rather than duplicating viewport logic unnecessarily.
+
+### 7. Material UI Cards
+
+Use **Material UI** cards to display each car where Material UI is already available or can be added without conflicting with the boilerplate.
+
+Each card should display:
+
+* Car image
+* Make
+* Model
+* Year
+* Color
+
+Cards should be responsive and work well across mobile, tablet, and desktop layouts.
+
+### 8. Add Car
+
+Include an **Add Car** form.
+
+The form should allow a user to enter the necessary car information and submit it using a GraphQL mutation named:
+
+`AddCar`
+
+MSW should mock the GraphQL mutation.
+
+After successfully adding a car, the new car should appear in the inventory without requiring a full page reload.
+
+Validate required fields and provide appropriate success/error behavior.
+
+## Architecture Expectations
+
+Preserve the architecture and conventions of the provided boilerplate.
+
+Prefer reusable components and keep GraphQL operations separated from presentation components.
+
+A reasonable structure may include components such as:
+
+* `SearchBar`
+* `SortControl`
+* `CarCard`
+* `CarList`
+* `AddCarForm`
+
+and GraphQL functionality such as:
+
+* `GetCars`
+* `AddCar`
+* `useCars()`
+
+The exact file structure should follow the existing boilerplate rather than forcing a new architecture.
+
+## Mock GraphQL API
+
+Use **MSW** as the mock API layer.
+
+MSW should handle:
+
+* `GetCars`
+* `AddCar`
+
+The UI must communicate with the GraphQL API through Apollo Client. UI components should not bypass Apollo Client by directly importing the mock inventory.
+
+## Validation / Definition of Done
+
+The generated application is complete when:
+
+1. The application starts successfully.
+2. The production build completes successfully.
+3. Cars are loaded through Apollo Client using `GetCars`.
+4. The mock GraphQL API is provided by MSW.
+5. Searching by model works.
+6. Sorting by make works.
+7. Sorting by year works.
+8. Automated tests pass.
+9. No major runtime or console errors remain.
+
+Preferred functionality should also include responsive images, Material UI car cards, the `useCars()` hook, and the `AddCar` GraphQL mutation when compatible with the boilerplate.

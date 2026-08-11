@@ -1,0 +1,13 @@
+{
+    "name": "car-inventory-boilerplate",
+    "important_files": [
+      "package.json",
+      "src/main.tsx",
+      "src/App.tsx"
+    ],
+    "validation_commands": [
+      "npm install",
+      "npm run build",
+      "npm test -- --run"
+    ]
+  }

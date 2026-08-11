@@ -1,0 +1,12 @@
+[project]
+name = "boilerplate-agent-cli"
+version = "0.1.0"
+description = "CLI agent that generates applications from boilerplates"
+requires-python = ">=3.10"
+dependencies = [
+    "openai-agents",
+    "pydantic>=2",
+]
+
+[project.scripts]
+boilerplate-builder = "boilerplate_builder:main"
