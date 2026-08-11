@@ -1,0 +1,37 @@
+{
+  "name": "car-inventory-boilerplate",
+  "important_files": [
+    "package.json",
+    "src/main.tsx",
+    "src/App.tsx",
+    "src/types.ts",
+    "src/graphql/queries.ts",
+    "src/mocks/handlers.ts",
+    "src/mocks/data.ts",
+    "src/components/Example.tsx"
+  ],
+  "reference_files": [
+    "src/types.ts",
+    "src/graphql/queries.ts",
+    "src/mocks/handlers.ts",
+    "src/mocks/data.ts",
+    "src/App.tsx",
+    "src/components/Example.tsx"
+  ],
+  "generation_hints": [
+    "Extend the existing Car interface in src/types.ts. Keep mobile, tablet, and desktop image URL fields directly on Car unless the spec requires a nested image object.",
+    "Keep GraphQL documents in src/graphql/queries.ts exporting GET_CARS, GET_CAR, and ADD_CAR. Reuse those exact export names everywhere.",
+    "MSW handlers must match GraphQL by operation name string: graphql.query(\"GetCars\", ...) and graphql.mutation(\"AddCar\", ...). Do not import Apollo DocumentNode values into MSW handlers.",
+    "Mock inventory seed data belongs in src/mocks/data.ts as seedCars. Session mutation state stays in src/mocks/handlers.ts.",
+    "When a task touches types, GraphQL documents, MSW handlers, or mock data, update all of them together so exports and field names stay aligned.",
+    "React components use default exports like the boilerplate Example component: export default function SearchBar(...). App.tsx should default-import them.",
+    "Define component props once (e.g. AddCarFormProps) and use the same prop names in the component, App.tsx, and component tests. Do not pass props the component does not declare.",
+    "When wiring App.tsx, update App and every imported component in the same task so imports, exports, and props stay aligned."
+  ],
+  "validation_commands": [
+    "npm install",
+    "npm run typecheck",
+    "npm run build",
+    "npm test -- --run"
+  ]
+}
