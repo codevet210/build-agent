@@ -81,8 +81,24 @@ IGNORED_DIRS = {
 
 GUARDED_CONFIG_FILES = ("tsconfig.json", "package.json", "vite.config.ts")
 
+# Never worth a single token: lockfiles, vendored worker code, and the agent's
+# own artifacts. A 164 KB package-lock.json alone exceeds MAX_CONTEXT_CHARS and
+# would push every source file out of the snapshot.
+SNAPSHOT_EXCLUDED_FILES = {
+    "package-lock.json",
+    "yarn.lock",
+    "pnpm-lock.yaml",
+    "bun.lockb",
+    ".agent-plan.json",
+    ".agent-report.json",
+    "public/mockServiceWorker.js",
+}
+
 MAX_TEXT_FILE_BYTES = 200_000
 MAX_CONTEXT_CHARS = 120_000
+# Source is what the model reasons about, so it is laid down before configs and
+# docs and never loses budget to them.
+SNAPSHOT_PRIORITY_DIRS = ("src/",)
 
 
 def resolve_inside(root: Path, relative: str) -> Path:
@@ -121,14 +137,23 @@ def project_snapshot(root: Path) -> str:
     chunks: list[str] = []
     used = 0
 
-    files = sorted(
+    candidates = [
         p for p in root.rglob("*")
         if p.is_file()
         and not any(part in IGNORED_DIRS for part in p.parts)
-    )
+    ]
+
+    def snapshot_rank(path: Path) -> tuple[int, str]:
+        rel = path.relative_to(root).as_posix()
+        priority = 0 if rel.startswith(SNAPSHOT_PRIORITY_DIRS) else 1
+        return priority, rel
+
+    files = sorted(candidates, key=snapshot_rank)
 
     for path in files:
         rel = path.relative_to(root).as_posix()
+        if rel in SNAPSHOT_EXCLUDED_FILES or path.name in SNAPSHOT_EXCLUDED_FILES:
+            continue
         if not is_probably_text(path):
             continue
 
@@ -383,6 +408,12 @@ DEFAULT_META = {
     "important_files": [],
     "generation_hints": [],
     "reference_files": [],
+    # Run once after copying the boilerplate, before any code is generated.
+    # Installing dependencies here is what makes incremental_check affordable.
+    "setup_commands": [],
+    # Fast command run after each task so type errors are repaired while the
+    # offending task is still the most recent context.
+    "incremental_check": "",
 }
 
 
@@ -401,7 +432,15 @@ def load_meta(project: Path) -> dict:
     return result
 
 
-def run_command(project: Path, command: str, timeout: int = 300) -> dict:
+TIMEOUT_EXIT_CODE = 124
+DEFAULT_COMMAND_TIMEOUT = 900
+
+
+def run_command(
+    project: Path,
+    command: str,
+    timeout: int = DEFAULT_COMMAND_TIMEOUT,
+) -> dict:
     """
     Run only metadata-provided validation commands.
     Shell mode is used because package scripts often require shell syntax.
@@ -413,11 +452,24 @@ def run_command(project: Path, command: str, timeout: int = 300) -> dict:
             command,
             cwd=project,
             shell=True,
-            capture_output=True,
+            stdout=subprocess.PIPE,
+            # Merge stderr into stdout so the two streams stay in the order the
+            # process actually wrote them. Concatenating them separately puts
+            # all of stderr last, and tail-truncation then discards the test
+            # runner's summary — the single most useful part of the output.
+            stderr=subprocess.STDOUT,
             text=True,
+            # Without an explicit codec, Python decodes with the Windows locale
+            # encoding (cp1252). Vitest prints UTF-8 box-drawing characters
+            # containing bytes cp1252 does not define, which raises inside
+            # subprocess's reader threads. Those exceptions do not propagate:
+            # run() just returns exit code 1 and EMPTY output, leaving the
+            # reviewer blind on the most important gate.
+            encoding="utf-8",
+            errors="replace",
             timeout=timeout,
         )
-        output = (proc.stdout or "") + (proc.stderr or "")
+        output = proc.stdout or ""
         print(output[-8000:])
         return {
             "command": command,
@@ -427,7 +479,7 @@ def run_command(project: Path, command: str, timeout: int = 300) -> dict:
     except subprocess.TimeoutExpired as exc:
         return {
             "command": command,
-            "exit_code": 124,
+            "exit_code": TIMEOUT_EXIT_CODE,
             "output": f"Timed out after {timeout}s\n{exc}",
         }
 
@@ -471,6 +523,7 @@ def validate(
     commands: list[str],
     start_at: int = 0,
     prior_results: list[dict] | None = None,
+    timeout: int = DEFAULT_COMMAND_TIMEOUT,
 ) -> tuple[bool, list[dict]]:
     if not commands:
         print(
@@ -481,7 +534,7 @@ def validate(
 
     results = list(prior_results or [])[:start_at]
     for command in commands[start_at:]:
-        result = run_command(project, command)
+        result = run_command(project, command, timeout=timeout)
         results.append(result)
         if result["exit_code"] != 0:
             return False, results
@@ -604,6 +657,14 @@ Rules:
   match the boilerplate.
 - If errors mention prop type mismatches (TS2322) on a component, update the
   component Props type and every caller (App.tsx, tests) in the same repair.
+- Before you replace a file, search CURRENT PROJECT for every module that
+  imports from it and keep all of those exports. Removing an export that another
+  file imports (TS2614/TS2305) trades one error for another.
+- Read EARLIER REPAIR ATTEMPTS carefully. If the current error is the direct
+  result of a previous attempt, do not simply revert it: produce one change set
+  that satisfies both the earlier error and the current one.
+- If two files disagree about a type, fix them in the SAME repair by returning
+  both files, rather than editing one and waiting for the next round.
 """
 
 
@@ -624,6 +685,16 @@ reviewer_agent = Agent(
     instructions=REVIEWER_INSTRUCTIONS,
     output_type=RepairPlan,
 )
+
+ALL_AGENTS = (planner_agent, implementer_agent, reviewer_agent)
+
+
+def configure_model(model: str | None) -> None:
+    """Point every stage at one model. Falls back to the SDK/env default."""
+    if not model:
+        return
+    for agent in ALL_AGENTS:
+        agent.model = model
 
 
 # ----------------------------
@@ -722,6 +793,33 @@ CURRENT PROJECT
     apply_changes(project, impl.changes, template_snapshots)
 
 
+def format_repair_history(history: list[dict] | None) -> str:
+    """
+    Show the reviewer what it already tried.
+
+    Without this the reviewer only sees the current error and will happily undo
+    its previous fix, then undo that, oscillating between two files until the
+    repair budget runs out.
+    """
+    if not history:
+        return ""
+
+    lines = [
+        "\nEARLIER REPAIR ATTEMPTS IN THIS RUN",
+        "=" * 35,
+        "These already ran. If the current failure was CAUSED by one of them, "
+        "you are oscillating: satisfy the earlier requirement and the current "
+        "one together, in a single set of changes.",
+        "",
+    ]
+    for index, entry in enumerate(history, start=1):
+        files = ", ".join(entry["files"]) or "(none)"
+        lines.append(f"{index}. {entry['diagnosis']}")
+        lines.append(f"   changed: {files}")
+    lines.append("")
+    return "\n".join(lines)
+
+
 def repair_once(
     spec: str,
     project: Path,
@@ -729,9 +827,22 @@ def repair_once(
     template_snapshots: dict[str, str],
     generation_hints: list[str],
     template_reference: dict[str, str],
+    history: list[dict] | None = None,
 ) -> bool:
     failures = [r for r in validation_results if r["exit_code"] != 0]
     if not failures:
+        return False
+
+    # A timeout says nothing about the generated code, so there is nothing for
+    # the reviewer to diagnose. Editing files here would be guesswork.
+    if all(r["exit_code"] == TIMEOUT_EXIT_CODE for r in failures):
+        print(
+            "\nValidation timed out rather than failing on the code:\n"
+            + "\n".join(f"  - {r['command']}" for r in failures)
+            + "\nSkipping reviewer repair. Re-run with a larger "
+            "--command-timeout, or run the command manually in the output "
+            "directory and validate again."
+        )
         return False
 
     snapshot = project_snapshot(project)
@@ -745,7 +856,7 @@ APPLICATION SPECIFICATION
 VALIDATION FAILURES
 ===================
 {json.dumps(failures, indent=2)}
-{reference}
+{format_repair_history(history)}{reference}
 CURRENT PROJECT
 ===============
 {snapshot}
@@ -759,7 +870,73 @@ CURRENT PROJECT
 
     print(f"\nReviewer diagnosis: {repair.diagnosis}")
     apply_changes(project, repair.changes, template_snapshots)
+
+    if history is not None:
+        history.append(
+            {
+                "diagnosis": repair.diagnosis,
+                "files": [c.path for c in repair.changes],
+                "errors_seen": [r["output"][-1500:] for r in failures],
+            }
+        )
     return True
+
+
+def run_setup(project: Path, commands: list[str], timeout: int) -> None:
+    """Prepare the copied boilerplate (typically `npm install`)."""
+    for command in commands:
+        result = run_command(project, command, timeout=timeout)
+        if result["exit_code"] != 0:
+            raise SystemExit(
+                f"Setup command failed: {command}\n"
+                f"exit code {result['exit_code']}\n"
+                "The boilerplate could not be prepared, so generation was not "
+                "started."
+            )
+
+
+def check_task(
+    spec: str,
+    project: Path,
+    task: Task,
+    command: str,
+    max_attempts: int,
+    timeout: int,
+    template_snapshots: dict[str, str],
+    generation_hints: list[str],
+    template_reference: dict[str, str],
+) -> None:
+    """
+    Run the fast check after a task and feed any failure straight back to the
+    reviewer, while this task's files are the newest thing in the project.
+
+
+    A task that cannot be repaired here is not fatal: a later task often
+    supplies the missing piece, and the full validation loop still runs at the
+    end.
+    """
+    history: list[dict] = []
+    for attempt in range(1, max_attempts + 1):
+        result = run_command(project, command, timeout=timeout)
+        if result["exit_code"] == 0:
+            return
+        if result["exit_code"] == TIMEOUT_EXIT_CODE:
+            print("  check timed out; deferring to final validation")
+            return
+
+        print(f"  {task.id} check failed, repair attempt {attempt}/{max_attempts}")
+        if not repair_once(
+            spec,
+            project,
+            [result],
+            template_snapshots,
+            generation_hints,
+            template_reference,
+            history=history,
+        ):
+            break
+
+    print(f"  {task.id} still failing; deferring to final validation")
 
 
 def build_project(
@@ -767,6 +944,8 @@ def build_project(
     template: Path,
     output: Path,
     max_repairs: int,
+    command_timeout: int = DEFAULT_COMMAND_TIMEOUT,
+    max_task_repairs: int = 2,
 ) -> int:
     print(f"Copying boilerplate: {template} -> {output}")
     copy_template(template, output)
@@ -777,6 +956,13 @@ def build_project(
         output,
         meta.get("reference_files", []),
     )
+
+    setup_commands = meta.get("setup_commands", [])
+    if setup_commands:
+        print("\nPreparing boilerplate...")
+        run_setup(output, setup_commands, command_timeout)
+
+    incremental_check = meta.get("incremental_check", "")
 
     print("\nPlanning implementation...")
     plan = make_plan(spec, output, generation_hints)
@@ -806,14 +992,28 @@ def build_project(
         )
         completed.append(task)
 
+        if incremental_check:
+            check_task(
+                spec,
+                output,
+                task,
+                incremental_check,
+                max_task_repairs,
+                command_timeout,
+                template_snapshots,
+                generation_hints,
+                template_reference,
+            )
+
     print("\nChecking project config integrity...")
     guard_project_integrity(output, template_snapshots)
 
     commands = meta.get("validation_commands", [])
     print("\nValidating generated project...")
-    ok, results = validate(output, commands)
+    ok, results = validate(output, commands, timeout=command_timeout)
 
     repairs = 0
+    repair_history: list[dict] = []
     while not ok and repairs < max_repairs:
         repairs += 1
         print(f"\nRepair attempt {repairs}/{max_repairs}")
@@ -824,16 +1024,15 @@ def build_project(
             template_snapshots,
             generation_hints,
             template_reference,
+            history=repair_history,
         )
         if not changed:
             break
-        failed_at = len(results) - 1
-        ok, results = validate(
-            output,
-            commands,
-            start_at=failed_at,
-            prior_results=results,
-        )
+        # Re-run every gate from the start, not just the one that failed. A
+        # repair that gets the test suite passing can easily reintroduce a type
+        # error in an earlier gate, and resuming mid-sequence would report
+        # success while the project does not compile.
+        ok, results = validate(output, commands, timeout=command_timeout)
 
     report = {
         "success": ok,
@@ -855,6 +1054,61 @@ def build_project(
         f"Project retained for inspection at:\n{output.resolve()}"
     )
     return 1
+
+
+# ----------------------------
+# Environment
+# ----------------------------
+
+def configure_console() -> None:
+    """
+    Make stdout/stderr UTF-8 tolerant.
+
+    Tool output routinely contains box-drawing characters and check marks. On a
+    cp1252 Windows console, printing them raises UnicodeEncodeError and kills
+    the run partway through validation.
+
+    Line buffering is set at the same time: a run takes minutes, and when stdout
+    is a pipe Python block-buffers it, so progress arrives in silent 8 KB bursts.
+    """
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(
+                encoding="utf-8",
+                errors="replace",
+                line_buffering=True,
+            )
+        except (AttributeError, ValueError):
+            pass
+
+
+def load_dotenv(path: Path) -> None:
+    """
+    Load KEY=VALUE pairs from a .env file.
+
+    Real environment variables win, so an exported key overrides the file.
+    """
+    if not path.is_file():
+        return
+
+    for raw in path.read_text(encoding="utf-8").splitlines():
+        line = raw.strip()
+        if not line or line.startswith("#"):
+            continue
+        if line.startswith("export "):
+            line = line[len("export "):].lstrip()
+
+        key, separator, value = line.partition("=")
+        if not separator:
+            continue
+
+        key = key.strip()
+        value = value.strip()
+        if len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'":
+            value = value[1:-1]
+
+        if key:
+            os.environ.setdefault(key, value)
 
 
 def parse_args() -> argparse.Namespace:
@@ -892,14 +1146,51 @@ def parse_args() -> argparse.Namespace:
         default=5,
         help="Maximum reviewer/repair attempts after validation failure.",
     )
+    parser.add_argument(
+        "--model",
+        type=str,
+        default=os.getenv("AGENT_MODEL"),
+        help=(
+            "Model for every stage. Defaults to $AGENT_MODEL, then to the "
+            "SDK default ($OPENAI_DEFAULT_MODEL)."
+        ),
+    )
+    parser.add_argument(
+        "--max-task-repairs",
+        type=int,
+        default=2,
+        help=(
+            "Maximum repair attempts for the per-task incremental check "
+            "before deferring to final validation."
+        ),
+    )
+    parser.add_argument(
+        "--command-timeout",
+        type=int,
+        default=DEFAULT_COMMAND_TIMEOUT,
+        help=(
+            "Seconds allowed per validation command. Raise this when a cold "
+            f"'npm install' is slow (default: {DEFAULT_COMMAND_TIMEOUT})."
+        ),
+    )
     return parser.parse_args()
 
 
 def main() -> int:
     args = parse_args()
 
+    configure_console()
+    load_dotenv(Path(__file__).resolve().parent / ".env")
+    # After load_dotenv, so AGENT_MODEL can come from .env.
+    configure_model(args.model or os.getenv("AGENT_MODEL"))
+    load_dotenv(Path.cwd() / ".env")
+
     if not os.getenv("OPENAI_API_KEY"):
-        print("OPENAI_API_KEY is not set.", file=sys.stderr)
+        print(
+            "OPENAI_API_KEY is not set. Export it, or put it in a .env file "
+            "next to boilerplate_builder.py.",
+            file=sys.stderr,
+        )
         return 2
 
     if args.spec:
@@ -916,6 +1207,8 @@ def main() -> int:
         template=args.template,
         output=args.output,
         max_repairs=max(0, args.max_repairs),
+        command_timeout=max(1, args.command_timeout),
+        max_task_repairs=max(0, args.max_task_repairs),
     )
 
 
