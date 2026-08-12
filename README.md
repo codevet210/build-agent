@@ -6,7 +6,7 @@ repairs a working React + TypeScript application — with no human edits in
 between.
 
 ```text
-python boilerplate_builder.py --spec ./app-spec.txt \
+python -m agent --spec ./app-spec.txt \
   --template ./templates/car-inventory-boilerplate \
   --output ./generated/my-app
 ```
@@ -14,6 +14,11 @@ python boilerplate_builder.py --spec ./app-spec.txt \
 The result is a runnable project plus `.agent-plan.json` (what it decided to do)
 and `.agent-report.json` (what actually happened, including every validation
 command and repair).
+
+Verified on two specs: the primary one (11/11 tests) and a deliberately
+different variant (9/9 tests) that inverts the sort order, changes the search
+field, adds a filter hook and a detail view, and forbids the Add Car form.
+Requirement-by-requirement evidence is in [VERIFICATION.md](VERIFICATION.md).
 
 ---
 
@@ -31,11 +36,14 @@ directory. A real exported environment variable always wins over the file, so
 `OPENAI_API_KEY=... python boilerplate_builder.py ...` also works.
 
 ```bash
-.venv/Scripts/python.exe boilerplate_builder.py \
+.venv/Scripts/python.exe -m agent \
   --spec ./app-spec.txt \
   --template ./templates/car-inventory-boilerplate \
   --output ./generated/my-app
 ```
+
+`python boilerplate_builder.py …` and the installed `boilerplate-builder`
+console script are equivalent entry points.
 
 Then run the generated app:
 
@@ -54,6 +62,33 @@ cd generated/my-app && npm install && npm run dev
 | `--max-repairs` | 5 | Reviewer attempts against the final validation gates |
 | `--max-task-repairs` | 2 | Reviewer attempts against the per-task check |
 | `--command-timeout` | 900 | Seconds per validation command |
+
+---
+
+## Project layout
+
+```text
+agent/
+  cli.py           argument parsing and entry point
+  workflow.py      the orchestrator: plan -> generate -> check -> validate -> repair
+  stages.py        the three Agents and their schema-pinned runners
+  prompts.py       system instructions and prompt assembly
+  models.py        typed data passed between stages
+  metadata.py      agent-template.json schema and loading
+  filesystem.py    project snapshots, safe writes, template copying
+  guards.py        deterministic repairs for build-config damage
+  shell.py         command execution and validation gates
+  environment.py   console encoding and .env loading
+
+templates/car-inventory-boilerplate/   the provided stack, plus agent-template.json
+app-spec.txt                           sample spec
+app-spec-variant.txt                   a deliberately different spec, for generalization
+generated/sample-output/               a committed run you can inspect and execute
+```
+
+No module knows what application is being built. Stack-specific knowledge lives
+in the template's `agent-template.json`, which is why pointing the agent at a
+different boilerplate or a different spec needs no code change.
 
 ---
 
@@ -167,6 +202,16 @@ because the loop resumed at the test gate, `typecheck` was never run again. The
 agent declared victory on a project that did not compile. Re-running all gates
 from the start after each repair costs a few seconds and removes the entire class
 of false positives.
+
+**Escalate when repairs stop converging.** Repair history stops the reviewer
+undoing itself, but not a subtler trap: a test asserting something no correct
+implementation can satisfy. On the variant spec the reviewer spent three
+attempts making a back button progressively "more discoverable" rather than
+questioning the assertion. After two failed attempts on the same gate, the
+prompt now widens what may be reconsidered — the behaviour under test, and the
+test's own assumption — while explicitly forbidding deleting, skipping, or
+weakening the test. Loosening what can change is a different move from lowering
+the bar, and the distinction has to be stated or the model takes the easy exit.
 
 **Timeouts are not code defects.** A `npm install` that exceeds its limit says
 nothing about the generated code. An earlier version handed that timeout to the

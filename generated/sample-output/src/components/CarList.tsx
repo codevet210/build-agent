@@ -1,35 +1,24 @@
-import { Alert, CircularProgress, Grid, Typography } from "@mui/material";
+import { Alert, CircularProgress, Typography } from "@mui/material";
+import Grid from "@mui/material/Grid2";
 import type { Car } from "@/types";
 import CarCard from "@/components/CarCard";
-import type { SortOption } from "@/components/SortControl";
 
-interface Props {
+export interface CarListProps {
   cars: Car[];
-  search: string;
-  sortBy: SortOption;
   loading?: boolean;
   error?: Error;
 }
 
-export default function CarList({ cars, search, sortBy, loading = false, error }: Props) {
+export default function CarList({ cars, loading = false, error }: CarListProps) {
   if (loading) return <CircularProgress aria-label="Loading cars" />;
   if (error) return <Alert severity="error">{error.message}</Alert>;
-
-  const normalizedSearch = search.trim().toLocaleLowerCase();
-  const visibleCars = cars
-    .filter((car) => car.model.toLocaleLowerCase().includes(normalizedSearch))
-    .sort((a, b) => sortBy === "make"
-      ? a.make.localeCompare(b.make) || a.model.localeCompare(b.model)
-      : b.year - a.year || a.make.localeCompare(b.make));
-
-  if (visibleCars.length === 0) {
-    return <Typography role="status" color="text.secondary">No cars match your search.</Typography>;
-  }
+  if (cars.length === 0)
+    return <Typography color="text.secondary">No cars match your search.</Typography>;
 
   return (
-    <Grid container spacing={3}>
-      {visibleCars.map((car) => (
-        <Grid item key={car.id} xs={12} sm={6} md={4}>
+    <Grid container spacing={3} aria-label="Car inventory">
+      {cars.map((car) => (
+        <Grid key={car.id} size={{ xs: 12, sm: 6, md: 4 }}>
           <CarCard car={car} />
         </Grid>
       ))}

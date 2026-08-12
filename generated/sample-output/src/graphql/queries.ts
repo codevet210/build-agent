@@ -1,5 +1,6 @@
 import { gql } from "@apollo/client";
 
+/** Fetch the complete inventory, including responsive image URLs. */
 export const GET_CARS = gql`
   query GetCars {
     cars {
@@ -15,6 +16,7 @@ export const GET_CARS = gql`
   }
 `;
 
+/** Fetch one car by its identifier. */
 export const GET_CAR = gql`
   query GetCar($id: ID!) {
     car(id: $id) {
@@ -30,6 +32,7 @@ export const GET_CAR = gql`
   }
 `;
 
+/** Create a car and return the persisted entity for immediate UI updates. */
 export const ADD_CAR = gql`
   mutation AddCar(
     $make: String!

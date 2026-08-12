@@ -2,13 +2,13 @@ import { graphql, HttpResponse } from "msw";
 import { seedCars } from "@/mocks/data";
 import type { Car } from "@/types";
 
-// In-memory store so mutations persist during the session
+// In-memory store so mutations persist during the session.
 let cars: Car[] = [...seedCars];
 let nextId = cars.length + 1;
 
-/** Restore the mock inventory to its seed state between tests. */
+/** Restore the mutable MSW inventory to its original seeded state. */
 export function resetCars(): void {
-  cars = [...seedCars];
+  cars = seedCars.map((car) => ({ ...car }));
   nextId = cars.length + 1;
 }
 
@@ -36,17 +36,15 @@ export const handlers = [
 
   // AddCar mutation — adds a car and returns it
   graphql.mutation("AddCar", ({ variables }) => {
-    const make = variables["make"] as string;
-    const model = variables["model"] as string;
     const newCar: Car = {
       id: String(nextId++),
-      make,
-      model,
+      make: variables["make"] as string,
+      model: variables["model"] as string,
       year: variables["year"] as number,
       color: variables["color"] as string,
-      mobile: `https://placehold.co/640x360?text=${encodeURIComponent(`${make} ${model}`)}+Mobile`,
-      tablet: `https://placehold.co/1023x576?text=${encodeURIComponent(`${make} ${model}`)}+Tablet`,
-      desktop: `https://placehold.co/1440x810?text=${encodeURIComponent(`${make} ${model}`)}+Desktop`,
+      mobile: `https://placehold.co/640x360?text=${encodeURIComponent(`${variables["make"]} ${variables["model"]}`)}+Mobile`,
+      tablet: `https://placehold.co/1023x576?text=${encodeURIComponent(`${variables["make"]} ${variables["model"]}`)}+Tablet`,
+      desktop: `https://placehold.co/1440x810?text=${encodeURIComponent(`${variables["make"]} ${variables["model"]}`)}+Desktop`,
     };
     cars = [...cars, newCar];
 

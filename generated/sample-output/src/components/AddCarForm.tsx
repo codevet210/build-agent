@@ -1,72 +1,54 @@
 import { useState, type FormEvent } from "react";
-import {
-  Alert,
-  Button,
-  CircularProgress,
-  Stack,
-  TextField,
-  Typography,
-} from "@mui/material";
+import { Alert, Box, Button, Stack, TextField, Typography } from "@mui/material";
 import type { AddCarInput } from "@/hooks/useCars";
 
-interface Props {
-  addCar: (input: AddCarInput) => Promise<unknown>;
-  adding?: boolean;
+export interface AddCarFormProps {
+  onAddCar: (input: AddCarInput) => Promise<unknown>;
+  loading?: boolean;
   error?: Error;
 }
 
-interface FormValues {
-  make: string;
-  model: string;
-  year: string;
-  color: string;
-}
-
-type FieldName = keyof FormValues;
-
-const initialValues: FormValues = {
-  make: "",
-  model: "",
-  year: "",
-  color: "",
+type Values = { make: string; model: string; year: string; color: string };
+const initialValues: Values = { make: "", model: "", year: "", color: "" };
+const labels: Record<keyof Values, string> = {
+  make: "Make",
+  model: "Model",
+  year: "Year",
+  color: "Color",
 };
 
-export default function AddCarForm({ addCar, adding = false, error }: Props) {
-  const [values, setValues] = useState<FormValues>(initialValues);
-  const [validationError, setValidationError] = useState("");
+export default function AddCarForm({ onAddCar, loading = false, error }: AddCarFormProps) {
+  const [values, setValues] = useState(initialValues);
+  const [errors, setErrors] = useState<Partial<Record<keyof Values, string>>>({});
   const [success, setSuccess] = useState(false);
 
-  const updateField = (field: FieldName, value: string) => {
+  const update = (field: keyof Values, value: string) => {
     setValues((current) => ({ ...current, [field]: value }));
-    setValidationError("");
+    setErrors((current) => ({ ...current, [field]: undefined }));
     setSuccess(false);
   };
 
-  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const make = values.make.trim();
-    const model = values.model.trim();
-    const color = values.color.trim();
-    const year = Number(values.year);
-
-    if (
-      !make ||
-      !model ||
-      !color ||
-      !values.year ||
-      !Number.isInteger(year) ||
-      year < 1886 ||
-      year > 2100
-    ) {
-      setValidationError("Please enter a valid make, model, year, and color.");
-      setSuccess(false);
+    const next: Partial<Record<keyof Values, string>> = {};
+    if (!values.make.trim()) next.make = "Make is required";
+    if (!values.model.trim()) next.model = "Model is required";
+    if (!values.year.trim()) next.year = "Year is required";
+    else if (!Number.isInteger(Number(values.year))) next.year = "Year must be a whole number";
+    if (!values.color.trim()) next.color = "Color is required";
+    if (Object.keys(next).length) {
+      setErrors(next);
       return;
     }
-
     try {
-      await addCar({ make, model, year, color });
+      await onAddCar({
+        make: values.make.trim(),
+        model: values.model.trim(),
+        year: Number(values.year),
+        color: values.color.trim(),
+      });
       setValues(initialValues);
-      setValidationError("");
+      setErrors({});
       setSuccess(true);
     } catch {
       setSuccess(false);
@@ -74,59 +56,32 @@ export default function AddCarForm({ addCar, adding = false, error }: Props) {
   };
 
   return (
-    <Stack
-      component="form"
-      onSubmit={handleSubmit}
-      spacing={2}
-      noValidate
-      aria-labelledby="add-car-heading"
-    >
-      <Typography id="add-car-heading" variant="h5" component="h2">
+    <Box component="section" aria-labelledby="add-car-heading">
+      <Typography id="add-car-heading" variant="h5" component="h2" gutterBottom>
         Add Car
       </Typography>
-      <TextField
-        required
-        label="Make"
-        value={values.make}
-        onChange={(event) => updateField("make", event.target.value)}
-        disabled={adding}
-      />
-      <TextField
-        required
-        label="Model"
-        value={values.model}
-        onChange={(event) => updateField("model", event.target.value)}
-        disabled={adding}
-      />
-      <TextField
-        required
-        label="Year"
-        type="number"
-        value={values.year}
-        onChange={(event) => updateField("year", event.target.value)}
-        disabled={adding}
-        inputProps={{ min: 1886, max: 2100, step: 1 }}
-      />
-      <TextField
-        required
-        label="Color"
-        value={values.color}
-        onChange={(event) => updateField("color", event.target.value)}
-        disabled={adding}
-      />
-      {validationError && <Alert severity="error">{validationError}</Alert>}
-      {error && !validationError && <Alert severity="error">{error.message}</Alert>}
-      {success && <Alert severity="success">Car added successfully.</Alert>}
-      <Button
-        type="submit"
-        variant="contained"
-        disabled={adding}
-        startIcon={
-          adding ? <CircularProgress size={18} color="inherit" /> : undefined
-        }
-      >
-        {adding ? "Adding car…" : "Add Car"}
-      </Button>
-    </Stack>
+      <Box component="form" onSubmit={submit} noValidate>
+        <Stack spacing={2}>
+          {(["make", "model", "year", "color"] as const).map((field) => (
+            <TextField
+              key={field}
+              required
+              label={labels[field]}
+              type={field === "year" ? "number" : "text"}
+              value={values[field]}
+              onChange={(event) => update(field, event.target.value)}
+              error={Boolean(errors[field])}
+              helperText={errors[field]}
+              disabled={loading}
+            />
+          ))}
+          <Button type="submit" variant="contained" disabled={loading}>
+            {loading ? "Adding car…" : "Add Car"}
+          </Button>
+          {success && <Alert severity="success">Car added successfully.</Alert>}
+          {error && <Alert severity="error">{error.message}</Alert>}
+        </Stack>
+      </Box>
+    </Box>
   );
 }

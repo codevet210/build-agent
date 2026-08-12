@@ -2,20 +2,20 @@ import { FormControl, InputLabel, NativeSelect } from "@mui/material";
 
 export type SortOption = "year" | "make";
 
-interface Props {
+export interface SortControlProps {
   value: SortOption;
   onChange: (value: SortOption) => void;
 }
 
-export default function SortControl({ value, onChange }: Props) {
+export default function SortControl({ value, onChange }: SortControlProps) {
   return (
     <FormControl fullWidth>
-      <InputLabel shrink htmlFor="sort-cars">Sort by</InputLabel>
+      <InputLabel htmlFor="sort-cars">Sort by</InputLabel>
       <NativeSelect
         id="sort-cars"
         value={value}
         onChange={(event) => onChange(event.target.value as SortOption)}
-        inputProps={{ "aria-label": "Sort cars" }}
+        inputProps={{ "aria-label": "Sort by" }}
       >
         <option value="year">Year (newest first)</option>
         <option value="make">Make (A–Z)</option>

@@ -1,6 +1,6 @@
 {
   "success": true,
-  "repairs_attempted": 0,
+  "repairs_attempted": 1,
   "validation": [
     {
       "command": "npm run typecheck",
@@ -10,21 +10,21 @@
     {
       "command": "npm run build",
       "exit_code": 0,
-      "output": "\n> car-inventory-boilerplate@1.0.0 build\n> tsc --noEmit && vite build\n\n\u001b[36mvite v6.4.1 \u001b[32mbuilding for production...\u001b[36m\u001b[39m\ntransforming...\n\u001b[32m\u2713\u001b[39m 1212 modules transformed.\nrendering chunks...\ncomputing gzip size...\n\u001b[2mdist/\u001b[22m\u001b[32mindex.html                \u001b[39m\u001b[1m\u001b[2m  0.34 kB\u001b[22m\u001b[1m\u001b[22m\u001b[2m \u2502 gzip:   0.25 kB\u001b[22m\n\u001b[2mdist/\u001b[22m\u001b[36massets/index-CgqlG9Km.js  \u001b[39m\u001b[1m\u001b[33m627.42 kB\u001b[39m\u001b[22m\u001b[2m \u2502 gzip: 192.22 kB\u001b[22m\n\u001b[33m\n(!) Some chunks are larger than 500 kB after minification. Consider:\n- Using dynamic import() to code-split the application\n- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks\n- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.\u001b[39m\n\u001b[32m\u2713 built in 7.84s\u001b[39m\n"
+      "output": "\n> car-inventory-boilerplate@1.0.0 build\n> tsc --noEmit && vite build\n\n\u001b[36mvite v6.4.1 \u001b[32mbuilding for production...\u001b[36m\u001b[39m\ntransforming...\n\u001b[32m\u2713\u001b[39m 1212 modules transformed.\nrendering chunks...\ncomputing gzip size...\n\u001b[2mdist/\u001b[22m\u001b[32mindex.html                \u001b[39m\u001b[1m\u001b[2m  0.34 kB\u001b[22m\u001b[1m\u001b[22m\u001b[2m \u2502 gzip:   0.25 kB\u001b[22m\n\u001b[2mdist/\u001b[22m\u001b[36massets/index-DmtB2NUc.js  \u001b[39m\u001b[1m\u001b[33m627.07 kB\u001b[39m\u001b[22m\u001b[2m \u2502 gzip: 191.80 kB\u001b[22m\n\u001b[33m\n(!) Some chunks are larger than 500 kB after minification. Consider:\n- Using dynamic import() to code-split the application\n- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks\n- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.\u001b[39m\n\u001b[32m\u2713 built in 11.12s\u001b[39m\n"
     },
     {
       "command": "npm test -- --run",
       "exit_code": 0,
-      "output": "\n> car-inventory-boilerplate@1.0.0 test\n> vitest run --run\n\n\n\u001b[1m\u001b[46m RUN \u001b[49m\u001b[22m \u001b[36mv3.2.4 \u001b[39m\u001b[90mC:/Users/jomar/Documents/build-agent/generated/car-inventory-clean\u001b[39m\n\n \u001b[32m\u2713\u001b[39m src/__tests__/Example.test.tsx \u001b[2m(\u001b[22m\u001b[2m1 test\u001b[22m\u001b[2m)\u001b[22m\u001b[32m 5\u001b[2mms\u001b[22m\u001b[39m\n \u001b[32m\u2713\u001b[39m src/__tests__/components.test.tsx \u001b[2m(\u001b[22m\u001b[2m2 tests\u001b[22m\u001b[2m)\u001b[22m\u001b[32m 114\u001b[2mms\u001b[22m\u001b[39m\n \u001b[32m\u2713\u001b[39m src/__tests__/App.test.tsx \u001b[2m(\u001b[22m\u001b[2m6 tests\u001b[22m\u001b[2m)\u001b[22m\u001b[33m 2464\u001b[2mms\u001b[22m\u001b[39m\n   \u001b[33m\u001b[2m\u2713\u001b[22m\u001b[39m App\u001b[2m > \u001b[22mfilters cars by model case-insensitively \u001b[33m 384\u001b[2mms\u001b[22m\u001b[39m\n   \u001b[33m\u001b[2m\u2713\u001b[22m\u001b[39m App\u001b[2m > \u001b[22madds a car through the GraphQL mutation \u001b[33m 1047\u001b[2mms\u001b[22m\u001b[39m\n\n\u001b[2m Test Files \u001b[22m \u001b[1m\u001b[32m3 passed\u001b[39m\u001b[22m\u001b[90m (3)\u001b[39m\n\u001b[2m      Tests \u001b[22m \u001b[1m\u001b[32m9 passed\u001b[39m\u001b[22m\u001b[90m (9)\u001b[39m\n\u001b[2m   Start at \u001b[22m 17:14:23\n\u001b[2m   Duration \u001b[22m 32.28s\u001b[2m (transform 239ms, setup 18.42s, collect 26.41s, tests 2.58s, environment 28.21s, prepare 1.51s)\u001b[22m\n\n"
+      "output": "\n> car-inventory-boilerplate@1.0.0 test\n> vitest run --run\n\n\n\u001b[1m\u001b[46m RUN \u001b[49m\u001b[22m \u001b[36mv3.2.4 \u001b[39m\u001b[90mC:/Users/jomar/Documents/build-agent/generated/verify-refactor\u001b[39m\n\n \u001b[32m\u2713\u001b[39m src/__tests__/Example.test.tsx \u001b[2m(\u001b[22m\u001b[2m2 tests\u001b[22m\u001b[2m)\u001b[22m\u001b[32m 197\u001b[2mms\u001b[22m\u001b[39m\n \u001b[32m\u2713\u001b[39m src/__tests__/AddCarForm.test.tsx \u001b[2m(\u001b[22m\u001b[2m2 tests\u001b[22m\u001b[2m)\u001b[22m\u001b[33m 1556\u001b[2mms\u001b[22m\u001b[39m\n   \u001b[33m\u001b[2m\u2713\u001b[22m\u001b[39m AddCarForm\u001b[2m > \u001b[22mvalidates required fields without submitting \u001b[33m 387\u001b[2mms\u001b[22m\u001b[39m\n   \u001b[33m\u001b[2m\u2713\u001b[22m\u001b[39m AddCarForm\u001b[2m > \u001b[22msubmits valid data and resets after success \u001b[33m 1165\u001b[2mms\u001b[22m\u001b[39m\n \u001b[32m\u2713\u001b[39m src/__tests__/App.test.tsx \u001b[2m(\u001b[22m\u001b[2m3 tests\u001b[22m\u001b[2m)\u001b[22m\u001b[33m 1976\u001b[2mms\u001b[22m\u001b[39m\n   \u001b[33m\u001b[2m\u2713\u001b[22m\u001b[39m App inventory page\u001b[2m > \u001b[22mrenders inventory data returned through Apollo and MSW \u001b[33m 332\u001b[2mms\u001b[22m\u001b[39m\n   \u001b[33m\u001b[2m\u2713\u001b[22m\u001b[39m App inventory page\u001b[2m > \u001b[22mfilters models case-insensitively and shows an empty state \u001b[33m 1305\u001b[2mms\u001b[22m\u001b[39m\n   \u001b[33m\u001b[2m\u2713\u001b[22m\u001b[39m App inventory page\u001b[2m > \u001b[22msorts by make and newest year \u001b[33m 333\u001b[2mms\u001b[22m\u001b[39m\n\u001b[90mstderr\u001b[2m | src/__tests__/useCars.test.tsx\u001b[2m > \u001b[22m\u001b[2museCars\u001b[2m > \u001b[22m\u001b[2mloads cars and adds a car through the GraphQL API\n\u001b[22m\u001b[39mAn update to TestComponent inside a test was not wrapped in act(...).\n\nWhen testing, code that causes React state updates should be wrapped into act(...):\n\nact(() => {\n  /* fire events that update state */\n});\n/* assert on the output */\n\nThis ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act\n\n\u001b[90mstderr\u001b[2m | src/__tests__/useCars.test.tsx\u001b[2m > \u001b[22m\u001b[2museCars\u001b[2m > \u001b[22m\u001b[2mloads cars and adds a car through the GraphQL API\n\u001b[22m\u001b[39mAn update to TestComponent inside a test was not wrapped in act(...).\n\nWhen testing, code that causes React state updates should be wrapped into act(...):\n\nact(() => {\n  /* fire events that update state */\n});\n/* assert on the output */\n\nThis ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act\n\n\u001b[90mstderr\u001b[2m | src/__tests__/useCars.test.tsx\u001b[2m > \u001b[22m\u001b[2museCars\u001b[2m > \u001b[22m\u001b[2mloads cars and adds a car through the GraphQL API\n\u001b[22m\u001b[39mAn update to TestComponent inside a test was not wrapped in act(...).\n\nWhen testing, code that causes React state updates should be wrapped into act(...):\n\nact(() => {\n  /* fire events that update state */\n});\n/* assert on the output */\n\nThis ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act\n\n \u001b[32m\u2713\u001b[39m src/__tests__/useCars.test.tsx \u001b[2m(\u001b[22m\u001b[2m2 tests\u001b[22m\u001b[2m)\u001b[22m\u001b[32m 295\u001b[2mms\u001b[22m\u001b[39m\n \u001b[32m\u2713\u001b[39m src/__tests__/CarList.test.tsx \u001b[2m(\u001b[22m\u001b[2m2 tests\u001b[22m\u001b[2m)\u001b[22m\u001b[32m 178\u001b[2mms\u001b[22m\u001b[39m\n\n\u001b[2m Test Files \u001b[22m \u001b[1m\u001b[32m5 passed\u001b[39m\u001b[22m\u001b[90m (5)\u001b[39m\n\u001b[2m      Tests \u001b[22m \u001b[1m\u001b[32m11 passed\u001b[39m\u001b[22m\u001b[90m (11)\u001b[39m\n\u001b[2m   Start at \u001b[22m 18:28:06\n\u001b[2m   Duration \u001b[22m 14.15s\u001b[2m (transform 305ms, setup 3.59s, collect 17.51s, tests 4.20s, environment 7.23s, prepare 885ms)\u001b[22m\n\n"
     }
   ],
   "plan": {
-    "summary": "Implement the inventory UI on the existing Apollo, MUI, and MSW architecture, including reusable data hooks, responsive cards, search/sort controls, mutation form, state-reset-safe mocks, and behavior-focused tests.",
+    "summary": "Implement the inventory feature incrementally on the existing React, Apollo, MUI, and MSW architecture, including shared domain/API foundations, reusable UI and hook logic, mutation flow, responsive presentation, and comprehensive tests.",
     "tasks": [
       {
         "id": "T01",
-        "title": "Update shared domain and MSW state foundations",
-        "description": "Extend the existing Car model only as needed, add a reset function for mutable mock state, ensure AddCar/GetCars handlers return the complete schema, and invoke resetCars in the existing global afterEach setup. Keep seed data as the source of reset state.",
+        "title": "Complete shared domain and MSW state foundation",
+        "description": "Extend the existing Car model only if needed, add a resetCars/resetStore function to handlers, and update test setup to reset mutable mutation state after each test while preserving seeded image fields and existing handlers.",
         "depends_on": [],
         "files": [
           "src/types.ts",
@@ -34,21 +34,33 @@
       },
       {
         "id": "T02",
-        "title": "Add reusable Apollo data hooks",
-        "description": "Create useCars() around GET_CARS with loading/error/data exposure and an addCar mutation helper that executes ADD_CAR and refreshes or updates the inventory so newly created cars appear without reload. Use existing GraphQL documents and client conventions.",
+        "title": "Finalize GraphQL operation contracts",
+        "description": "Keep GetCars and AddCar documents in the existing queries module, ensuring returned fields and mutation variables match the Car type and future hook/form usage.",
         "depends_on": [
           "T01"
+        ],
+        "files": [
+          "src/graphql/queries.ts"
+        ]
+      },
+      {
+        "id": "T03",
+        "title": "Create the useCars data and mutation hook",
+        "description": "Implement reusable Apollo-backed useCars logic that exposes cars, loading, error, refetch, and add-car mutation state/actions; ensure successful additions update or refetch the inventory without page reload.",
+        "depends_on": [
+          "T02"
         ],
         "files": [
           "src/hooks/useCars.ts"
         ]
       },
       {
-        "id": "T03",
-        "title": "Build inventory presentation components",
-        "description": "Create default-exported SearchBar, SortControl, CarCard, and CarList components. Support case-insensitive model filtering, make alphabetical sorting, year newest-first sorting, empty results state, one loading/error rendering location, MUI responsive cards, and picture/source responsive image URLs using the flat mobile/tablet/desktop fields.",
+        "id": "T04",
+        "title": "Build reusable inventory presentation components",
+        "description": "Implement default-exported SearchBar, SortControl, responsive CarCard, and CarList components. Use MUI cards and Grid2 correctly, render picture/source breakpoints for mobile/tablet/desktop images, and provide stable test ids and a single loading/error/empty-state location.",
         "depends_on": [
-          "T01"
+          "T01",
+          "T02"
         ],
         "files": [
           "src/components/SearchBar.tsx",
@@ -58,24 +70,24 @@
         ]
       },
       {
-        "id": "T04",
-        "title": "Build Add Car form",
-        "description": "Create a validated MUI AddCarForm with required make/model/year/color fields, submit progress, success behavior, and a single appropriate error message. Integrate the mutation callback contract from useCars while preserving default component exports and accessible labels.",
+        "id": "T05",
+        "title": "Build and validate the Add Car form",
+        "description": "Implement a MUI AddCarForm with required-field validation, numeric year handling, submit loading state, success feedback, and mutation error feedback. Keep prop names/export style consistent with App integration.",
         "depends_on": [
-          "T02"
+          "T03"
         ],
         "files": [
           "src/components/AddCarForm.tsx"
         ]
       },
       {
-        "id": "T05",
-        "title": "Assemble the application shell",
-        "description": "Replace the placeholder App with the inventory page, wiring useCars, search and sort state, derived filtered/sorted cars, CarList, and AddCarForm. Include all imported components and ensure successful mutation updates the displayed inventory.",
+        "id": "T06",
+        "title": "Integrate the complete inventory page into App",
+        "description": "Replace the placeholder App with the inventory page, wire useCars to search-by-model filtering and make/year sorting, compose search, sort, list, and add form, and provide responsive layout and accessible labels. Include all imported components and App-level tests in this task.",
         "depends_on": [
-          "T02",
           "T03",
-          "T04"
+          "T04",
+          "T05"
         ],
         "files": [
           "src/App.tsx",
@@ -83,22 +95,27 @@
           "src/components/SortControl.tsx",
           "src/components/CarCard.tsx",
           "src/components/CarList.tsx",
-          "src/components/AddCarForm.tsx"
+          "src/components/AddCarForm.tsx",
+          "src/__tests__/App.test.tsx"
         ]
       },
       {
-        "id": "T06",
-        "title": "Replace reference tests with application behavior coverage",
-        "description": "Add tests using explicit Vitest imports and isolated Apollo providers/clients. Cover mocked GraphQL rendering, loading and error states, model search, make sorting, year sorting, AddCar flow, and mock-store reset behavior. Remove or replace Example tests/components as appropriate while avoiding imports of main.tsx.",
+        "id": "T07",
+        "title": "Add focused behavior and API integration tests",
+        "description": "Test Apollo/MSW-rendered inventory data, loading and error states, case-insensitive model search, empty results, make sorting, year sorting, AddCar success and validation, and mutation state reset. Use explicit Vitest imports, fresh Apollo clients for end-to-end tests, and MockedProvider where isolated tests are preferable.",
         "depends_on": [
+          "T01",
+          "T02",
+          "T03",
+          "T04",
           "T05",
-          "T01"
+          "T06"
         ],
         "files": [
           "src/__tests__/App.test.tsx",
-          "src/__tests__/components.test.tsx",
-          "src/__tests__/Example.test.tsx",
-          "src/components/Example.tsx"
+          "src/__tests__/useCars.test.tsx",
+          "src/__tests__/AddCarForm.test.tsx",
+          "src/__tests__/CarList.test.tsx"
         ]
       }
     ]

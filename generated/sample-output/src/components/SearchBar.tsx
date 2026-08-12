@@ -1,11 +1,11 @@
 import { TextField } from "@mui/material";
 
-interface Props {
+export interface SearchBarProps {
   value: string;
   onChange: (value: string) => void;
 }
 
-export default function SearchBar({ value, onChange }: Props) {
+export default function SearchBar({ value, onChange }: SearchBarProps) {
   return (
     <TextField
       fullWidth
