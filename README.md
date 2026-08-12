@@ -48,7 +48,25 @@ Then run the generated app:
 
 ```bash
 cd generated/my-app && npm install && npm run dev
+npm run typecheck && npm run build && npm test -- --run
 ```
+
+### Node version
+
+The generated app declares `engines.node >= 20` and ships an `.nvmrc` pinning
+the version used for verification:
+
+```bash
+nvm use          # reads .nvmrc -> Node 24
+```
+
+Verified on Node 20, 22, and 24. Node 24 needed a real fix rather than a pin:
+Apollo's `HttpLink` attaches an `AbortSignal` that, under jsdom, comes from a
+different realm than the one Node's undici validates against, so every
+Apollo-through-MSW request failed with *"RequestInit: Expected signal to be an
+instance of AbortSignal"* before MSW ever saw it. `src/test-setup.ts` strips
+that signal, wrapping the `fetch` that `server.listen()` installs. Cancellation
+is not something the suite exercises and the browser build is untouched.
 
 ### Options
 

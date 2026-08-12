@@ -10,13 +10,18 @@ __pycache__/
 .env.*
 !.env.example
 
-# Generated applications. One sample output is committed so reviewers can run
-# the result without spending API credits; its build artifacts are not.
+# Generated applications. Two sample outputs are committed so reviewers can run
+# the results without spending API credits -- one per spec, as evidence the
+# agent generalises. Their build artifacts are not committed.
 generated/*
 !generated/sample-output/
 generated/sample-output/node_modules/
 generated/sample-output/dist/
 generated/sample-output/.vite/
+!generated/sample-output-variant/
+generated/sample-output-variant/node_modules/
+generated/sample-output-variant/dist/
+generated/sample-output-variant/.vite/
 
 # IDE
 .vscode/

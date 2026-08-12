@@ -135,6 +135,23 @@ Rules:
   that satisfies both the earlier error and the current one.
 - If two files disagree about a type, fix them in the SAME repair by returning
   both files, rather than editing one and waiting for the next round.
+- When a test fails because of HOW IT RENDERS a component, fix the test, not the
+  component. Never reshape production code to accommodate a defective harness.
+  Two cases recur:
+  * A component using a data-layer hook is rendered without its provider. Wrap
+    the render in the provider. Hooks cannot be called conditionally, so never
+    make the hook optional, never detect the provider through context, and never
+    add a non-provider fallback path.
+  * A controlled component is driven by a test that never re-renders it, so only
+    the first keystroke registers. Give the test a stateful harness that holds
+    the value in useState, or use rerender. Never move that state inside the
+    component to compensate.
+- If you conclude the implementation is already correct, do not edit it. Say so
+  in the diagnosis and change the test instead. When an assertion reads the DOM
+  straight after an interaction it can observe the render before the state
+  update: wrap it in waitFor(...) or use a findBy* query. Reordering or
+  re-querying a correct implementation to satisfy a mistimed assertion only
+  moves the failure.
 """
 
 
