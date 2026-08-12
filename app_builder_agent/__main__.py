@@ -1,4 +1,4 @@
-"""Allow `python -m agent`."""
+"""Allow `python -m app_builder_agent`."""
 
 from __future__ import annotations
 

@@ -17,7 +17,7 @@ generalization run is reproduced by pointing `--spec` at
 ## Reproducing
 
 ```bash
-python -m agent --spec ./app-spec.txt \
+python -m app_builder_agent --spec ./app-spec.txt \
   --template ./templates/car-inventory-boilerplate \
   --output ./generated/my-app
 

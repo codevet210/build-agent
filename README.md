@@ -6,7 +6,7 @@ repairs a working React + TypeScript application — with no human edits in
 between.
 
 ```text
-python -m agent --spec ./app-spec.txt \
+python -m app_builder_agent --spec ./app-spec.txt \
   --template ./templates/car-inventory-boilerplate \
   --output ./generated/my-app
 ```
@@ -33,16 +33,16 @@ cp .env.example .env        # then put your key in it
 
 `.env` is loaded automatically from the script's directory and the current
 directory. A real exported environment variable always wins over the file, so
-`OPENAI_API_KEY=... python boilerplate_builder.py ...` also works.
+`OPENAI_API_KEY=... python run.py ...` also works.
 
 ```bash
-.venv/Scripts/python.exe -m agent \
+.venv/Scripts/python.exe -m app_builder_agent \
   --spec ./app-spec.txt \
   --template ./templates/car-inventory-boilerplate \
   --output ./generated/my-app
 ```
 
-`python boilerplate_builder.py …` and the installed `boilerplate-builder`
+`python run.py …` and the installed `boilerplate-builder`
 console script are equivalent entry points.
 
 Then run the generated app:
@@ -68,7 +68,7 @@ cd generated/my-app && npm install && npm run dev
 ## Project layout
 
 ```text
-agent/
+app_builder_agent/
   cli.py           argument parsing and entry point
   workflow.py      the orchestrator: plan -> generate -> check -> validate -> repair
   stages.py        the three Agents and their schema-pinned runners
