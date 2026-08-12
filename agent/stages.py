@@ -9,8 +9,9 @@ from __future__ import annotations
 
 from agents import Agent, Runner
 
-from .models import Plan, RepairPlan, TaskImplementation
+from .models import Plan, RepairPlan, SpecReview, TaskImplementation
 from .prompts import (
+    CRITIC_INSTRUCTIONS,
     IMPLEMENTER_INSTRUCTIONS,
     PLANNER_INSTRUCTIONS,
     REVIEWER_INSTRUCTIONS,
@@ -34,7 +35,18 @@ reviewer_agent: Agent = Agent(
     output_type=RepairPlan,
 )
 
-ALL_AGENTS: tuple[Agent, ...] = (planner_agent, implementer_agent, reviewer_agent)
+critic_agent: Agent = Agent(
+    name="Specification Critic",
+    instructions=CRITIC_INSTRUCTIONS,
+    output_type=SpecReview,
+)
+
+ALL_AGENTS: tuple[Agent, ...] = (
+    planner_agent,
+    implementer_agent,
+    reviewer_agent,
+    critic_agent,
+)
 
 
 def configure_model(model: str | None) -> None:
@@ -55,3 +67,7 @@ def run_implementer(prompt: str) -> TaskImplementation:
 
 def run_reviewer(prompt: str) -> RepairPlan:
     return Runner.run_sync(reviewer_agent, prompt).final_output
+
+
+def run_critic(prompt: str) -> SpecReview:
+    return Runner.run_sync(critic_agent, prompt).final_output

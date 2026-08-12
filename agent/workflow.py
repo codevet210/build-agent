@@ -28,15 +28,17 @@ from .filesystem import (
 )
 from .guards import guard_project_integrity, snapshot_config_files
 from .metadata import TemplateMeta, load_meta
-from .models import CommandResult, Plan, RepairAttempt, Task
+from .models import CommandResult, Plan, RepairAttempt, SpecReview, Task
 from .prompts import (
+    build_critic_prompt,
     build_implementer_prompt,
     build_planner_prompt,
     build_reviewer_prompt,
     format_plan,
+    format_spec_gaps,
 )
 from .shell import DEFAULT_COMMAND_TIMEOUT, run_command, run_setup, validate
-from .stages import run_implementer, run_planner, run_reviewer
+from .stages import run_critic, run_implementer, run_planner, run_reviewer
 
 PLAN_FILENAME = ".agent-plan.json"
 REPORT_FILENAME = ".agent-report.json"
@@ -49,6 +51,11 @@ class BuildSettings:
     max_repairs: int = 5
     max_task_repairs: int = 2
     command_timeout: int = DEFAULT_COMMAND_TIMEOUT
+    spec_review_rounds: int = 1
+    """Times to audit the finished project against the spec and close gaps.
+
+    Zero skips the audit entirely, for a faster or cheaper run.
+    """
 
 
 @dataclass
@@ -209,17 +216,105 @@ def check_task(context: BuildContext, task: Task) -> None:
     print(f"  {task.id} still failing; deferring to final validation")
 
 
+def review_spec(context: BuildContext) -> SpecReview:
+    """Audit the finished project against the specification.
+
+    Gates prove the code compiles and agrees with its own tests. They cannot
+    prove the spec was satisfied: an unimplemented requirement has no failing
+    test. This is the only stage that reads intent rather than exit codes.
+    """
+    prompt = build_critic_prompt(
+        context.spec,
+        project_snapshot(context.project),
+        context.meta.generation_hints,
+    )
+    return run_critic(prompt)
+
+
+def _run_gates(context: BuildContext) -> tuple[bool, list[CommandResult]]:
+    return validate(
+        context.project,
+        context.meta.validation_commands,
+        timeout=context.settings.command_timeout,
+    )
+
+
+def _repair_until_valid(
+    context: BuildContext,
+    ok: bool,
+    results: list[CommandResult],
+    history: list[RepairAttempt],
+    repairs: int,
+) -> tuple[bool, list[CommandResult], int]:
+    """Repair failing gates until they pass or the budget runs out."""
+    while not ok and repairs < context.settings.max_repairs:
+        repairs += 1
+        print(f"\nRepair attempt {repairs}/{context.settings.max_repairs}")
+        if not repair_once(context, results, history):
+            break
+        # Re-run every gate from the start. A repair that gets the test suite
+        # passing can reintroduce a type error in an earlier gate, and resuming
+        # mid-sequence would report success on a project that does not compile.
+        ok, results = _run_gates(context)
+    return ok, results, repairs
+
+
+def _close_spec_gaps(
+    context: BuildContext,
+    ok: bool,
+    results: list[CommandResult],
+    history: list[RepairAttempt],
+    repairs: int,
+) -> tuple[bool, list[CommandResult], int, list[SpecReview]]:
+    """Audit against the spec, implement what is missing, re-validate."""
+    reviews: list[SpecReview] = []
+    rounds = context.settings.spec_review_rounds
+
+    for round_number in range(1, rounds + 1):
+        if not ok:
+            break
+
+        print(f"\nAuditing against the specification ({round_number}/{rounds})...")
+        review = review_spec(context)
+        reviews.append(review)
+        print(f"  {review.summary}")
+
+        if not review.gaps:
+            print("  no unmet requirements found")
+            break
+
+        for finding in review.gaps:
+            print(f"  [{finding.status}] {finding.requirement}")
+
+        gap_report = CommandResult(
+            command="specification audit",
+            exit_code=1,
+            output=format_spec_gaps(review),
+        )
+        if not repair_once(context, [gap_report], history):
+            break
+
+        ok, results = _run_gates(context)
+        ok, results, repairs = _repair_until_valid(
+            context, ok, results, history, repairs
+        )
+
+    return ok, results, repairs, reviews
+
+
 def _write_report(
     project: Path,
     ok: bool,
     repairs: int,
     results: list[CommandResult],
     plan: Plan,
+    reviews: list[SpecReview],
 ) -> None:
     report = {
         "success": ok,
         "repairs_attempted": repairs,
         "validation": [result.model_dump() for result in results],
+        "spec_review": [review.model_dump() for review in reviews],
         "plan": plan.model_dump(),
     }
     (project / REPORT_FILENAME).write_text(
@@ -273,25 +368,16 @@ def build_project(
     guard_project_integrity(output, context.config_snapshots)
 
     print("\nValidating generated project...")
-    ok, results = validate(
-        output, meta.validation_commands, timeout=settings.command_timeout
+    ok, results = _run_gates(context)
+
+    history: list[RepairAttempt] = []
+    ok, results, repairs = _repair_until_valid(context, ok, results, history, 0)
+
+    ok, results, repairs, reviews = _close_spec_gaps(
+        context, ok, results, history, repairs
     )
 
-    repairs = 0
-    history: list[RepairAttempt] = []
-    while not ok and repairs < settings.max_repairs:
-        repairs += 1
-        print(f"\nRepair attempt {repairs}/{settings.max_repairs}")
-        if not repair_once(context, results, history):
-            break
-        # Re-run every gate from the start. A repair that gets the test suite
-        # passing can reintroduce a type error in an earlier gate, and resuming
-        # mid-sequence would report success on a project that does not compile.
-        ok, results = validate(
-            output, meta.validation_commands, timeout=settings.command_timeout
-        )
-
-    _write_report(output, ok, repairs, results, plan)
+    _write_report(output, ok, repairs, results, plan, reviews)
 
     if ok:
         print(f"\nSUCCESS: runnable project generated at:\n{output.resolve()}")

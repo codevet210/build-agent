@@ -68,6 +68,15 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         ),
     )
     parser.add_argument(
+        "--spec-review-rounds",
+        type=int,
+        default=1,
+        help=(
+            "Times to audit the finished project against the spec and close "
+            "any gaps found. 0 skips the audit for a cheaper run."
+        ),
+    )
+    parser.add_argument(
         "--command-timeout",
         type=int,
         default=DEFAULT_COMMAND_TIMEOUT,
@@ -119,5 +128,6 @@ def main(argv: list[str] | None = None) -> int:
             max_repairs=max(0, args.max_repairs),
             max_task_repairs=max(0, args.max_task_repairs),
             command_timeout=max(1, args.command_timeout),
+            spec_review_rounds=max(0, args.spec_review_rounds),
         ),
     )

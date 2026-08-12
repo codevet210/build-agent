@@ -63,6 +63,38 @@ class RepairPlan(BaseModel):
     changes: list[FileChange]
 
 
+class SpecFinding(BaseModel):
+    """One requirement from the spec, judged against the finished project."""
+
+    requirement: str = Field(
+        description="The requirement, quoted or closely paraphrased from the spec"
+    )
+    status: Literal["met", "partial", "missing"]
+    evidence: str = Field(
+        description="Files and symbols that justify the status"
+    )
+    fix: str = Field(
+        default="",
+        description="What to change. Empty when status is 'met'.",
+    )
+
+
+class SpecReview(BaseModel):
+    """The critic's judgement of the finished project against the spec.
+
+    Passing gates only proves the code compiles and its own tests agree with
+    it. It cannot show that the spec was actually satisfied -- a feature nobody
+    wrote has no failing test.
+    """
+
+    summary: str
+    findings: list[SpecFinding]
+
+    @property
+    def gaps(self) -> list[SpecFinding]:
+        return [f for f in self.findings if f.status != "met"]
+
+
 class CommandResult(BaseModel):
     """The outcome of one shell command."""
 

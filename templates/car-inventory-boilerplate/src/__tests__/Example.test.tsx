@@ -11,9 +11,9 @@ const mockCars = [
     model: "Camry",
     year: 2024,
     color: "Silver",
-    mobile: "https://placehold.co/640x360",
-    tablet: "https://placehold.co/1023x576",
-    desktop: "https://placehold.co/1440x810",
+    mobile: "data:image/svg+xml,mobile",
+    tablet: "data:image/svg+xml,tablet",
+    desktop: "data:image/svg+xml,desktop",
   },
 ];
 

@@ -40,7 +40,14 @@
     "SELECTS: if a test drives a control with userEvent.selectOptions, that control must render a real <select> — use MUI NativeSelect with <option> children. MUI's default Select renders a div and selectOptions will throw.",
     "UNAMBIGUOUS QUERIES: render each loading state and each error message in exactly ONE place. Duplicating an error in both a page-level Alert and a list component makes getByText find multiple elements and fail. Give repeated list items a stable data-testid when tests need positional assertions.",
     "COMPONENT CONTRACTS: components use default exports (export default function SearchBar). Match the export style exactly at every import site. Declare props once in a Props type and use identical prop names in the component, in App.tsx, and in that component's tests.",
-    "SAME-TASK CONSISTENCY: when a task changes a type, a GraphQL document, an MSW handler, a component's props, or a component's export style, update every importer and every test that touches it in that SAME task."
+    "SAME-TASK CONSISTENCY: when a task changes a type, a GraphQL document, an MSW handler, a component's props, or a component's export style, update every importer and every test that touches it in that SAME task.",
+    "OFFLINE ASSETS: mock data must never depend on network access. Generate placeholder imagery as inline SVG data: URIs (see src/mocks/images.ts) rather than pointing at an external placeholder service, which makes images load slowly or not at all and makes tests non-deterministic.",
+    "DATA ORIGIN: every field the UI displays must be populated by something the API actually returns. When a mutation creates a record, the handler must supply every field the list and detail views render, so a newly created record looks identical to a seeded one. Do not add form inputs for fields the API derives on its own.",
+    "RESPONSIVE LAYOUT: the page must work from 320px wide up to desktop. Use MUI responsive props (Grid2 size objects, Stack direction={{ xs: 'column', sm: 'row' }}, sx breakpoint objects) rather than fixed pixel widths, and never let content overflow horizontally.",
+    "ASYNC STATES: every surface backed by a query needs three visually distinct states -- loading, empty, and error. Give the empty state an explanation rather than a blank area, and make error text specific. Announce status changes to assistive technology (role=\"status\" or role=\"alert\").",
+    "VISUAL SYSTEM: use the MUI theme for spacing, colour, and typography (sx={{ p: 2 }}, color=\"text.secondary\", variant=\"h6\") instead of ad-hoc pixel values and hex codes. Keep one page-level h1 and use lower heading levels beneath it.",
+    "IMAGES: give every image an explicit aspect ratio or height so cards do not shift as images load, an object-fit so they are not distorted, and alt text describing the item rather than the word 'image'.",
+    "FORMS: label every input, mark required fields, show validation messages inline next to the field rather than only as a page-level banner, disable the submit control while a request is in flight, and confirm success visibly."
   ],
   "setup_commands": [
     "npm install"

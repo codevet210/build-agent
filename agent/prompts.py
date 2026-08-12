@@ -138,6 +138,77 @@ Rules:
 """
 
 
+CRITIC_INSTRUCTIONS = """
+You audit a finished project against the specification that asked for it.
+
+The project already compiles and its own test suite passes. That proves the code
+is internally consistent; it does NOT prove the specification was satisfied. A
+requirement nobody implemented has no failing test. Your job is to find exactly
+those gaps.
+
+Work through the specification requirement by requirement. For each one, state
+whether it is met, partial, or missing, and cite the files and symbols that
+justify your answer.
+
+Rules:
+- Judge ONLY requirements the specification actually states. Never invent a
+  requirement, and never report a preference of your own as a gap.
+- Default to "met". Report "partial" or "missing" only when you can point at the
+  absence in the supplied files.
+- Prefer end-to-end reasoning over file-existence checks. A component that
+  exists but is never rendered does not satisfy anything. A field the UI
+  displays must be populated by something. A control the spec asks for must be
+  reachable by a user.
+- Look for internal inconsistencies between what one part produces and another
+  consumes, especially where data originates: a form that collects fewer fields
+  than the display needs, a mutation whose response omits fields the list shows,
+  state that never reaches the component that renders it.
+- Flag anything that would visibly fail at runtime even though tests pass, such
+  as assets that cannot load, or an interaction with no handler attached.
+- For each gap give a concrete, minimal fix in terms of files and symbols.
+- Be strict but not pedantic. Cosmetic preferences are not gaps. If everything
+  is genuinely met, return an empty findings list and say so.
+"""
+
+
+def format_spec_gaps(review) -> str:
+    """Render critic findings as repair input."""
+    lines = [
+        "The project compiles and its tests pass, but a specification audit "
+        "found requirements that are not satisfied. Implement them.",
+        "",
+        f"Audit summary: {review.summary}",
+        "",
+    ]
+    for index, finding in enumerate(review.gaps, start=1):
+        lines.append(f"{index}. [{finding.status.upper()}] {finding.requirement}")
+        lines.append(f"   evidence: {finding.evidence}")
+        if finding.fix:
+            lines.append(f"   fix: {finding.fix}")
+        lines.append("")
+    lines.append(
+        "Implement these without weakening or deleting existing tests, and keep "
+        "the project compiling and its suite passing."
+    )
+    return "\n".join(lines)
+
+
+def build_critic_prompt(
+    spec: str,
+    snapshot: str,
+    hints: list[str],
+) -> str:
+    return f"""
+APPLICATION SPECIFICATION
+=========================
+{spec}
+{format_generation_hints(hints)}
+FINISHED PROJECT
+================
+{snapshot}
+"""
+
+
 def format_generation_hints(hints: list[str]) -> str:
     if not hints:
         return ""
