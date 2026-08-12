@@ -8,7 +8,11 @@ Two runs back these results:
 | Run | Spec | Output | Result |
 | --- | --- | --- | --- |
 | Primary | `app-spec.txt` | `generated/sample-output/` (committed) | 7 tasks, 1 repair, **11/11 tests** |
-| Generalization | `app-spec-variant.txt` | `generated/verify-generalization/` | 8 tasks, 4 repairs, **9/9 tests** |
+| Generalization | `app-spec-variant.txt` | not committed — reproduce with the command below | 8 tasks, 4 repairs, **9/9 tests** |
+
+Only the primary run is committed, to keep the repository small. The
+generalization run is reproduced by pointing `--spec` at
+`app-spec-variant.txt`; the evidence quoted below was taken from that run.
 
 ## Reproducing
 
