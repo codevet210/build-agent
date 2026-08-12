@@ -1,7 +1,7 @@
 [project]
 name = "boilerplate-agent-cli"
-version = "0.1.0"
-description = "CLI agent that generates applications from boilerplates"
+version = "0.2.0"
+description = "Agentic workflow that generates applications into an existing boilerplate"
 requires-python = ">=3.10"
 dependencies = [
     "openai-agents",
@@ -9,4 +9,11 @@ dependencies = [
 ]
 
 [project.scripts]
-boilerplate-builder = "boilerplate_builder:main"
+boilerplate-builder = "agent.cli:main"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["agent"]
