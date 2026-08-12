@@ -25,24 +25,23 @@ Requirement-by-requirement evidence is in [VERIFICATION.md](VERIFICATION.md).
 ## Quick start
 
 ```bash
-python -m venv .venv
-.venv/Scripts/python.exe -m pip install -r requirements.txt   # POSIX: .venv/bin/python
+uv sync
 
 cp .env.example .env        # then put your key in it
 ```
 
 `.env` is loaded automatically from the script's directory and the current
 directory. A real exported environment variable always wins over the file, so
-`OPENAI_API_KEY=... python run.py ...` also works.
+`OPENAI_API_KEY=... uv run python run.py ...` also works.
 
 ```bash
-.venv/Scripts/python.exe -m app_builder_agent \
+uv run python -m app_builder_agent \
   --spec ./app-spec.txt \
   --template ./templates/car-inventory-boilerplate \
   --output ./generated/my-app
 ```
 
-`python run.py …` and the installed `boilerplate-builder`
+`uv run python run.py …` and the installed `boilerplate-builder`
 console script are equivalent entry points.
 
 Then run the generated app:
