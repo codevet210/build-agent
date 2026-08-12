@@ -1,0 +1,54 @@
+{
+  "name": "car-inventory-boilerplate",
+  "important_files": [
+    "package.json",
+    "tsconfig.json",
+    "vite.config.ts",
+    "vitest.config.ts",
+    "src/main.tsx",
+    "src/App.tsx",
+    "src/types.ts",
+    "src/graphql/client.ts",
+    "src/graphql/queries.ts",
+    "src/mocks/handlers.ts",
+    "src/mocks/data.ts",
+    "src/test-setup.ts",
+    "src/components/Example.tsx"
+  ],
+  "reference_files": [
+    "src/types.ts",
+    "src/graphql/client.ts",
+    "src/graphql/queries.ts",
+    "src/mocks/handlers.ts",
+    "src/mocks/data.ts",
+    "src/test-setup.ts",
+    "src/App.tsx",
+    "src/components/Example.tsx",
+    "src/__tests__/Example.test.tsx"
+  ],
+  "generation_hints": [
+    "DOMAIN MODEL: extend the existing interface in src/types.ts rather than declaring a parallel type. Keep the mobile/tablet/desktop image URL fields flat on the entity unless the spec requires a nested object.",
+    "GRAPHQL DOCUMENTS: all gql documents live in src/graphql/queries.ts. Reuse the existing export names (GET_CARS, GET_CAR, ADD_CAR); add new documents there rather than creating a second operations module.",
+    "MSW: handlers match by operation NAME STRING, e.g. graphql.query(\"GetCars\", ...) and graphql.mutation(\"AddCar\", ...). Never pass an Apollo DocumentNode into an msw graphql helper. Seed data lives in src/mocks/data.ts; mutable session state lives in src/mocks/handlers.ts.",
+    "MSW STATE LEAKS: the mutable store in src/mocks/handlers.ts persists across tests in the same file. If the spec includes any mutation, export a reset function from src/mocks/handlers.ts that restores the store from the seed data, and call it in the afterEach of src/test-setup.ts. Without this, a test that adds a record changes what later tests see.",
+    "TEST SETUP: vitest.config.ts points setupFiles at src/test-setup.ts and that is the ONLY global setup file. Never create src/test/setup.ts or any second setup module — it will be silently unused.",
+    "TEST IMPORTS: import every Vitest API explicitly (import { describe, it, test, expect, vi } from \"vitest\"). Global test APIs are NOT in the TypeScript types, so bare test/expect fails typecheck.",
+    "APOLLO IN TESTS: for tests that exercise MSW end to end, build a FRESH ApolloClient inside the test file (new InMemoryCache each render) rather than importing the shared `client` singleton, whose cache leaks results between tests. Use MockedProvider from @apollo/client/testing for isolated component tests. NEVER import @/main in a test — it executes bootstrap() and starts the browser worker.",
+    "NODE VS BROWSER: src/mocks/server.ts (msw/node) is test-only and must never be imported from a component, hook, or anything reachable from src/main.tsx. src/mocks/browser.ts is the browser counterpart.",
+    "MUI GRID: this project uses MUI v6. The `size={{ xs, sm, md }}` prop only exists on Grid2 — import it as `import Grid from \"@mui/material/Grid2\"`. The legacy `Grid` exported from \"@mui/material\" uses `item` plus `xs`/`sm`/`md` instead. Do not mix the two APIs.",
+    "MUI LABELS IN TESTS: a required TextField renders its label as \"Label *\", so an exact-string getByLabelText(\"Make\") will not match. Use a regex such as getByLabelText(/^make/i).",
+    "SELECTS: if a test drives a control with userEvent.selectOptions, that control must render a real <select> — use MUI NativeSelect with <option> children. MUI's default Select renders a div and selectOptions will throw.",
+    "UNAMBIGUOUS QUERIES: render each loading state and each error message in exactly ONE place. Duplicating an error in both a page-level Alert and a list component makes getByText find multiple elements and fail. Give repeated list items a stable data-testid when tests need positional assertions.",
+    "COMPONENT CONTRACTS: components use default exports (export default function SearchBar). Match the export style exactly at every import site. Declare props once in a Props type and use identical prop names in the component, in App.tsx, and in that component's tests.",
+    "SAME-TASK CONSISTENCY: when a task changes a type, a GraphQL document, an MSW handler, a component's props, or a component's export style, update every importer and every test that touches it in that SAME task."
+  ],
+  "setup_commands": [
+    "npm install"
+  ],
+  "incremental_check": "npm run typecheck",
+  "validation_commands": [
+    "npm run typecheck",
+    "npm run build",
+    "npm test -- --run"
+  ]
+}

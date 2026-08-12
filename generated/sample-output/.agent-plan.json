@@ -1,0 +1,85 @@
+{
+  "summary": "Implement the inventory UI on the existing Apollo, MUI, and MSW architecture, including reusable data hooks, responsive cards, search/sort controls, mutation form, state-reset-safe mocks, and behavior-focused tests.",
+  "tasks": [
+    {
+      "id": "T01",
+      "title": "Update shared domain and MSW state foundations",
+      "description": "Extend the existing Car model only as needed, add a reset function for mutable mock state, ensure AddCar/GetCars handlers return the complete schema, and invoke resetCars in the existing global afterEach setup. Keep seed data as the source of reset state.",
+      "depends_on": [],
+      "files": [
+        "src/types.ts",
+        "src/mocks/handlers.ts",
+        "src/test-setup.ts"
+      ]
+    },
+    {
+      "id": "T02",
+      "title": "Add reusable Apollo data hooks",
+      "description": "Create useCars() around GET_CARS with loading/error/data exposure and an addCar mutation helper that executes ADD_CAR and refreshes or updates the inventory so newly created cars appear without reload. Use existing GraphQL documents and client conventions.",
+      "depends_on": [
+        "T01"
+      ],
+      "files": [
+        "src/hooks/useCars.ts"
+      ]
+    },
+    {
+      "id": "T03",
+      "title": "Build inventory presentation components",
+      "description": "Create default-exported SearchBar, SortControl, CarCard, and CarList components. Support case-insensitive model filtering, make alphabetical sorting, year newest-first sorting, empty results state, one loading/error rendering location, MUI responsive cards, and picture/source responsive image URLs using the flat mobile/tablet/desktop fields.",
+      "depends_on": [
+        "T01"
+      ],
+      "files": [
+        "src/components/SearchBar.tsx",
+        "src/components/SortControl.tsx",
+        "src/components/CarCard.tsx",
+        "src/components/CarList.tsx"
+      ]
+    },
+    {
+      "id": "T04",
+      "title": "Build Add Car form",
+      "description": "Create a validated MUI AddCarForm with required make/model/year/color fields, submit progress, success behavior, and a single appropriate error message. Integrate the mutation callback contract from useCars while preserving default component exports and accessible labels.",
+      "depends_on": [
+        "T02"
+      ],
+      "files": [
+        "src/components/AddCarForm.tsx"
+      ]
+    },
+    {
+      "id": "T05",
+      "title": "Assemble the application shell",
+      "description": "Replace the placeholder App with the inventory page, wiring useCars, search and sort state, derived filtered/sorted cars, CarList, and AddCarForm. Include all imported components and ensure successful mutation updates the displayed inventory.",
+      "depends_on": [
+        "T02",
+        "T03",
+        "T04"
+      ],
+      "files": [
+        "src/App.tsx",
+        "src/components/SearchBar.tsx",
+        "src/components/SortControl.tsx",
+        "src/components/CarCard.tsx",
+        "src/components/CarList.tsx",
+        "src/components/AddCarForm.tsx"
+      ]
+    },
+    {
+      "id": "T06",
+      "title": "Replace reference tests with application behavior coverage",
+      "description": "Add tests using explicit Vitest imports and isolated Apollo providers/clients. Cover mocked GraphQL rendering, loading and error states, model search, make sorting, year sorting, AddCar flow, and mock-store reset behavior. Remove or replace Example tests/components as appropriate while avoiding imports of main.tsx.",
+      "depends_on": [
+        "T05",
+        "T01"
+      ],
+      "files": [
+        "src/__tests__/App.test.tsx",
+        "src/__tests__/components.test.tsx",
+        "src/__tests__/Example.test.tsx",
+        "src/components/Example.tsx"
+      ]
+    }
+  ]
+}
