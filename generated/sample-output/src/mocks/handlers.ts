@@ -1,14 +1,15 @@
 import { graphql, HttpResponse } from "msw";
 import { seedCars } from "@/mocks/data";
+import { placeholderImageSet } from "@/mocks/images";
 import type { Car } from "@/types";
 
-// In-memory store so mutations persist during the session.
+// In-memory store so mutations persist during the session
 let cars: Car[] = [...seedCars];
 let nextId = cars.length + 1;
 
-/** Restore the mutable MSW inventory to its original seeded state. */
-export function resetCars(): void {
-  cars = seedCars.map((car) => ({ ...car }));
+/** Restore the mutable API state to its original seed data. */
+export function resetMockCars(): void {
+  cars = [...seedCars];
   nextId = cars.length + 1;
 }
 
@@ -36,15 +37,16 @@ export const handlers = [
 
   // AddCar mutation — adds a car and returns it
   graphql.mutation("AddCar", ({ variables }) => {
+    const make = variables["make"] as string;
+    const model = variables["model"] as string;
+    // The API supplies imagery, so the form never needs an upload field.
     const newCar: Car = {
       id: String(nextId++),
-      make: variables["make"] as string,
-      model: variables["model"] as string,
+      make,
+      model,
       year: variables["year"] as number,
       color: variables["color"] as string,
-      mobile: `https://placehold.co/640x360?text=${encodeURIComponent(`${variables["make"]} ${variables["model"]}`)}+Mobile`,
-      tablet: `https://placehold.co/1023x576?text=${encodeURIComponent(`${variables["make"]} ${variables["model"]}`)}+Tablet`,
-      desktop: `https://placehold.co/1440x810?text=${encodeURIComponent(`${variables["make"]} ${variables["model"]}`)}+Desktop`,
+      ...placeholderImageSet(`${make} ${model}`),
     };
     cars = [...cars, newCar];
 

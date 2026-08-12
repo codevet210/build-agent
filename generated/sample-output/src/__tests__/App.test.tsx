@@ -1,53 +1,55 @@
-import { render, screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { ApolloClient, ApolloProvider, HttpLink, InMemoryCache } from "@apollo/client";
+import { graphql, HttpResponse } from "msw";
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, it, expect } from "vitest";
 import App from "@/App";
+import { server } from "@/mocks/server";
 
 function renderApp() {
-  const client = new ApolloClient({
-    link: new HttpLink({ uri: "/graphql" }),
-    cache: new InMemoryCache(),
-  });
-  return render(
-    <ApolloProvider client={client}>
-      <App />
-    </ApolloProvider>
-  );
+  const client = new ApolloClient({ link: new HttpLink({ uri: "/graphql" }), cache: new InMemoryCache() });
+  return render(<ApolloProvider client={client}><App /></ApolloProvider>);
 }
 
-describe("App inventory page", () => {
-  it("renders inventory data returned through Apollo and MSW", async () => {
+describe("App inventory behavior", () => {
+  it("renders cars from the mocked GraphQL API", async () => {
     renderApp();
-    expect(await screen.findByText("Toyota Camry")).toBeInTheDocument();
-    expect(screen.getByText("Silver")).toBeInTheDocument();
+    expect(await screen.findByText("2025 Ford Mustang")).toBeInTheDocument();
+    expect(screen.getByText("2024 Toyota Camry")).toBeInTheDocument();
   });
 
-  it("filters models case-insensitively and shows an empty state", async () => {
-    const user = userEvent.setup();
+  it("shows the query loading state", () => {
     renderApp();
-    await screen.findByText("Toyota Camry");
-
-    const search = screen.getByRole("textbox", { name: /search by model/i });
-    await user.type(search, "CIVIC");
-    expect(screen.getByText("Honda Civic")).toBeInTheDocument();
-    expect(screen.queryByText("Toyota Camry")).not.toBeInTheDocument();
-
-    await user.clear(search);
-    await user.type(search, "not-a-model");
-    expect(screen.getByText("No cars match your search.")).toBeInTheDocument();
+    expect(screen.getByRole("progressbar")).toBeInTheDocument();
   });
 
-  it("sorts by make and newest year", async () => {
+  it("shows the query error state", async () => {
+    server.use(
+      graphql.query("GetCars", () =>
+        HttpResponse.json({ errors: [{ message: "Inventory unavailable" }] }, { status: 500 })
+      )
+    );
+    renderApp();
+    expect(await screen.findByRole("alert")).toHaveTextContent("Inventory unavailable");
+  });
+
+  it("filters models case-insensitively", async () => {
     const user = userEvent.setup();
     renderApp();
-    await screen.findByText("Toyota Camry");
-    const select = screen.getByRole("combobox", { name: /sort by/i });
+    await screen.findByText("2025 Ford Mustang");
+    await user.type(screen.getByLabelText("Search by model"), "cAmRy");
+    expect(screen.getByText("2024 Toyota Camry")).toBeInTheDocument();
+    expect(screen.queryByText("2025 Ford Mustang")).not.toBeInTheDocument();
+  });
 
-    await user.selectOptions(select, "make");
-    expect(screen.getAllByTestId(/car-card-/)[0]).toHaveAttribute("data-testid", "car-card-5");
-
-    await user.selectOptions(select, "year");
-    expect(screen.getAllByTestId(/car-card-/)[0]).toHaveAttribute("data-testid", "car-card-3");
+  it("sorts by make and year", async () => {
+    const user = userEvent.setup();
+    renderApp();
+    await screen.findByText("2025 Ford Mustang");
+    const cards = () => screen.getAllByTestId("car-card");
+    await user.selectOptions(screen.getByLabelText("Sort cars"), "make");
+    await waitFor(() => expect(cards()[0]).toHaveTextContent("BMW"));
+    await user.selectOptions(screen.getByLabelText("Sort cars"), "year");
+    await waitFor(() => expect(cards()[0]).toHaveTextContent("2025 Ford Mustang"));
   });
 });

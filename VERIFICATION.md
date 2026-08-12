@@ -36,7 +36,7 @@ did not compile.
 | Accepts a natural-language spec (file or string) | Met | `--spec` / `--prompt`, mutually exclusive |
 | Plans into discrete ordered tasks | Met | `.agent-plan.json`; 7 and 8 tasks with `depends_on` edges |
 | Generates code file-by-file, dependency-aware | Met | Topological sort in `workflow.py`; one implementer call per task |
-| Self-validates | Met | Per-task typecheck plus `typecheck` / `build` / `test` gates, and a reviewer LLM |
+| Self-validates | Met | Per-task typecheck, the `typecheck` / `build` / `test` gates, a reviewer LLM on failure, and a critic LLM that audits the finished project against the spec |
 | Outputs a runnable project | Met | `npm install && npm run dev` serves 200s with no console errors |
 | `.env.example` listing required keys | Met | `OPENAI_API_KEY`, optional `AGENT_MODEL` |
 | README with architecture and decisions | Met | `README.md` |
@@ -50,7 +50,7 @@ did not compile.
 | Task decomposition | Planner emits `Plan` with `depends_on`; orchestrator topologically sorts and rejects cycles and unknown ids rather than guessing |
 | Tool use | File writes, shell execution, and LLM calls are discrete steps in `workflow.py`; every write is path-checked by `resolve_inside` |
 | Context management | Bounded snapshot with source prioritised over configs; lockfiles and agent artifacts excluded; `reference_files` pinned so key patterns survive truncation. Snapshot is ~37 KB, down from a truncated 120 KB that contained no source at all |
-| Error recovery | Two loops: per-task typecheck repair, and full-gate repair. Reviewer receives failing command output plus its own repair history, and an escalation block when attempts stop converging |
+| Error recovery | Three loops: per-task typecheck repair, full-gate repair, and a specification audit whose findings feed the same reviewer. Reviewer receives failing command output plus its own repair history, and an escalation block when attempts stop converging |
 | Prompt design | Schema enforcement via Pydantic `output_type` on all three stages; consistent labelled sections; stack facts injected from template metadata rather than hardcoded |
 
 ## Primary spec — required

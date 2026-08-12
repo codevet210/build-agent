@@ -115,10 +115,12 @@ flowchart TD
     F -- all done --> K[validation_commands<br/>typecheck / build / test]
     K -- fails --> L[REVIEWER + repair history]
     L --> K
-    K -- passes --> M[runnable project<br/>+ plan + report]
+    K -- passes --> N{CRITIC<br/>-> SpecReview schema}
+    N -- gaps found --> L
+    N -- no gaps --> M[runnable project<br/>+ plan + report]
 ```
 
-### The three stages
+### The four stages
 
 **Planner** reads the spec plus a bounded snapshot of the boilerplate and emits a
 `Plan`: a list of tasks with `depends_on` edges and the files each will touch. The
@@ -134,7 +136,16 @@ complete file contents, never diffs or fragments.
 project snapshot, and — importantly — the history of repairs already attempted in
 this run.
 
-### Two feedback loops
+**Critic** runs once the gates pass, and audits the finished project against the
+specification requirement by requirement. Gates prove the code compiles and
+agrees with its own tests; they cannot prove the spec was satisfied, because a
+requirement nobody implemented has no failing test. Its findings become input to
+the reviewer, so gaps are closed by the same repair machinery. It is instructed
+to judge only requirements the spec states, to default to "met", and to reason
+end-to-end — a component that exists but is never rendered satisfies nothing,
+and a field the UI displays must be populated by something.
+
+### Three feedback loops
 
 The per-task loop is the one that matters most. After each task the orchestrator
 runs a fast `tsc --noEmit` and hands any error straight back to the reviewer,
@@ -146,8 +157,17 @@ task often supplies the missing piece — so it defers to the final loop.
 This is only affordable because `setup_commands` installs dependencies *before*
 generation rather than as the first validation gate.
 
-The final loop runs the real gates (`typecheck`, `build`, `test`) and re-runs from
-the command that failed rather than starting over.
+The second loop runs the real gates (`typecheck`, `build`, `test`) and re-runs
+all of them after each repair.
+
+The third loop is the critic's. It exists because mechanical validation has a
+blind spot with a sharp edge: **the generated code and the generated tests come
+from the same model, so they agree with each other by construction.** A green
+suite means the implementation matches what the author of the tests believed —
+not what the spec asked for. QA on an early build found cards rendering an image
+the API never populated; nothing in typecheck, build, or tests could notice,
+because no test asserted a requirement nobody had implemented. Reading intent
+takes a different kind of check, and that check has to be a model.
 
 ---
 
@@ -202,6 +222,16 @@ because the loop resumed at the test gate, `typecheck` was never run again. The
 agent declared victory on a project that did not compile. Re-running all gates
 from the start after each repair costs a few seconds and removes the entire class
 of false positives.
+
+**Green tests are not evidence of a working app.** Manual QA on an early build
+found every card showing an empty image box. The suite was green, and rightly
+so: the boilerplate's mock data pointed at an external placeholder service whose
+desktop variant (1440×810) did not respond within 20 seconds, while jsdom never
+requests an image at all. Two lessons went into the design. The mock data now
+generates inline SVG `data:` URIs, so the app renders offline, instantly, and
+deterministically — fixed in the boilerplate, since no generated code can repair
+a URL it was handed. And the critic stage exists precisely because this class of
+defect is invisible to every mechanical gate.
 
 **Escalate when repairs stop converging.** Repair history stops the reviewer
 undoing itself, but not a subtler trap: a test asserting something no correct

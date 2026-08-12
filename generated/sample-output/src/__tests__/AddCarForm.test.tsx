@@ -1,31 +1,32 @@
-import { render, screen } from "@testing-library/react";
+import { ApolloClient, ApolloProvider, HttpLink, InMemoryCache } from "@apollo/client";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect } from "vitest";
 import AddCarForm from "@/components/AddCarForm";
 
+function renderForm() {
+  const client = new ApolloClient({ link: new HttpLink({ uri: "/graphql" }), cache: new InMemoryCache() });
+  return render(<ApolloProvider client={client}><AddCarForm /></ApolloProvider>);
+}
+
 describe("AddCarForm", () => {
-  it("validates required fields without submitting", async () => {
+  it("validates required fields", async () => {
     const user = userEvent.setup();
-    const onAddCar = vi.fn().mockResolvedValue(undefined);
-    render(<AddCarForm onAddCar={onAddCar} />);
-    await user.click(screen.getByRole("button", { name: /^add car$/i }));
-    expect(screen.getByText("Make is required")).toBeInTheDocument();
-    expect(screen.getByText("Model is required")).toBeInTheDocument();
-    expect(screen.getByText("Year is required")).toBeInTheDocument();
-    expect(screen.getByText("Color is required")).toBeInTheDocument();
-    expect(onAddCar).not.toHaveBeenCalled();
+    renderForm();
+    await user.click(screen.getByRole("button", { name: "Add Car" }));
+    expect(screen.getAllByText("This field is required.")).toHaveLength(4);
   });
 
-  it("submits valid data and resets after success", async () => {
+  it("adds a car, resets the form, and confirms success", async () => {
     const user = userEvent.setup();
-    const onAddCar = vi.fn().mockResolvedValue({ id: "6" });
-    render(<AddCarForm onAddCar={onAddCar} />);
-    await user.type(screen.getByLabelText(/^make/i), "Kia");
-    await user.type(screen.getByLabelText(/^model/i), "EV6");
-    await user.type(screen.getByLabelText(/^year/i), "2025");
+    renderForm();
+    await user.type(screen.getByLabelText(/^make/i), "Mazda");
+    await user.type(screen.getByLabelText(/^model/i), "3");
+    await user.type(screen.getByLabelText(/^year/i), "2022");
     await user.type(screen.getByLabelText(/^color/i), "Green");
-    await user.click(screen.getByRole("button", { name: /^add car$/i }));
-    expect(await screen.findByText("Car added successfully.")).toBeInTheDocument();
-    expect(screen.getByLabelText(/^make/i)).toHaveValue("");
+    await user.click(screen.getByRole("button", { name: "Add Car" }));
+    expect(await screen.findByRole("status")).toHaveTextContent("Car added successfully");
+    await waitFor(() => expect(screen.getByLabelText(/^make/i)).toHaveValue(""));
+    expect(screen.getByLabelText(/^model/i)).toHaveValue("");
   });
 });

@@ -10,7 +10,7 @@ interface AddCarData {
   addCar: Car;
 }
 
-export interface AddCarInput {
+interface AddCarVariables {
   make: string;
   model: string;
   year: number;
@@ -22,40 +22,39 @@ export interface UseCarsResult {
   loading: boolean;
   error?: Error;
   refetch: () => Promise<unknown>;
-  addCar: (input: AddCarInput) => Promise<Car | undefined>;
+  addCar: (variables: AddCarVariables) => Promise<Car>;
   adding: boolean;
   addError?: Error;
 }
 
-/** Encapsulates inventory querying and creation through Apollo GraphQL. */
+/** Fetches inventory through Apollo and exposes mutation/cache helpers for forms. */
 export default function useCars(): UseCarsResult {
   const { data, loading, error, refetch } = useQuery<GetCarsData>(GET_CARS);
   const [executeAddCar, { loading: adding, error: addError }] =
-    useMutation<AddCarData>(ADD_CAR, {
+    useMutation<AddCarData, AddCarVariables>(ADD_CAR, {
       update(cache, { data: mutationData }) {
         const addedCar = mutationData?.addCar;
         if (!addedCar) return;
 
-        const existing = cache.readQuery<GetCarsData>({ query: GET_CARS });
-        if (!existing) return;
-
-        cache.writeQuery<GetCarsData>({
-          query: GET_CARS,
-          data: { cars: [...existing.cars, addedCar] },
-        });
+        cache.updateQuery<GetCarsData>({ query: GET_CARS }, (current) => ({
+          cars: [...(current?.cars ?? []), addedCar],
+        }));
       },
     });
 
-  const addCar = async (input: AddCarInput): Promise<Car | undefined> => {
-    const result = await executeAddCar({ variables: input });
-    return result.data?.addCar;
+  const addCar = async (variables: AddCarVariables): Promise<Car> => {
+    const result = await executeAddCar({ variables });
+    if (!result.data?.addCar) {
+      throw new Error("The server did not return the added car.");
+    }
+    return result.data.addCar;
   };
 
   return {
     cars: data?.cars ?? [],
     loading,
     error,
-    refetch: async () => refetch(),
+    refetch,
     addCar,
     adding,
     addError,

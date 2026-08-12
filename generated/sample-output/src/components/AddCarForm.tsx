@@ -1,87 +1,82 @@
 import { useState, type FormEvent } from "react";
-import { Alert, Box, Button, Stack, TextField, Typography } from "@mui/material";
-import type { AddCarInput } from "@/hooks/useCars";
+import { Alert, Button, Stack, TextField, Typography } from "@mui/material";
+import useCars from "@/hooks/useCars";
 
-export interface AddCarFormProps {
-  onAddCar: (input: AddCarInput) => Promise<unknown>;
-  loading?: boolean;
-  error?: Error;
+interface Props {
+  onAdded?: () => void;
 }
 
-type Values = { make: string; model: string; year: string; color: string };
-const initialValues: Values = { make: "", model: "", year: "", color: "" };
-const labels: Record<keyof Values, string> = {
-  make: "Make",
-  model: "Model",
-  year: "Year",
-  color: "Color",
-};
+interface Values {
+  make: string;
+  model: string;
+  year: string;
+  color: string;
+}
 
-export default function AddCarForm({ onAddCar, loading = false, error }: AddCarFormProps) {
-  const [values, setValues] = useState(initialValues);
-  const [errors, setErrors] = useState<Partial<Record<keyof Values, string>>>({});
-  const [success, setSuccess] = useState(false);
+type Field = keyof Values;
+type Errors = Partial<Record<Field, string>>;
 
-  const update = (field: keyof Values, value: string) => {
+const fields: readonly Field[] = ["make", "model", "year", "color"];
+
+export default function AddCarForm({ onAdded }: Props) {
+  const { addCar, adding } = useCars();
+  const [values, setValues] = useState<Values>({ make: "", model: "", year: "", color: "" });
+  const [errors, setErrors] = useState<Errors>({});
+  const [message, setMessage] = useState<string>();
+  const [requestError, setRequestError] = useState<string>();
+
+  const update = (field: Field, value: string) => {
     setValues((current) => ({ ...current, [field]: value }));
     setErrors((current) => ({ ...current, [field]: undefined }));
-    setSuccess(false);
   };
 
-  const submit = async (event: FormEvent<HTMLFormElement>) => {
+  const submit = async (event: FormEvent) => {
     event.preventDefault();
-    const next: Partial<Record<keyof Values, string>> = {};
-    if (!values.make.trim()) next.make = "Make is required";
-    if (!values.model.trim()) next.model = "Model is required";
-    if (!values.year.trim()) next.year = "Year is required";
-    else if (!Number.isInteger(Number(values.year))) next.year = "Year must be a whole number";
-    if (!values.color.trim()) next.color = "Color is required";
-    if (Object.keys(next).length) {
-      setErrors(next);
-      return;
+    const nextErrors: Errors = {};
+    fields.forEach((field) => {
+      const value = values[field] ?? "";
+      if (!value.trim()) nextErrors[field] = "This field is required.";
+    });
+    const yearValue = values.year ?? "";
+    const year = Number(yearValue);
+    if (yearValue && (!Number.isInteger(year) || year < 1886 || year > 2100)) {
+      nextErrors.year = "Enter a valid year.";
     }
+    setErrors(nextErrors);
+    setMessage(undefined);
+    setRequestError(undefined);
+    if (Object.keys(nextErrors).length) return;
     try {
-      await onAddCar({
-        make: values.make.trim(),
-        model: values.model.trim(),
-        year: Number(values.year),
-        color: values.color.trim(),
-      });
-      setValues(initialValues);
-      setErrors({});
-      setSuccess(true);
-    } catch {
-      setSuccess(false);
+      await addCar({ make: values.make.trim(), model: values.model.trim(), year, color: values.color.trim() });
+      setValues({ make: "", model: "", year: "", color: "" });
+      setMessage("Car added successfully.");
+      onAdded?.();
+    } catch (error) {
+      setRequestError(error instanceof Error ? error.message : "Unable to add car.");
     }
   };
 
   return (
-    <Box component="section" aria-labelledby="add-car-heading">
-      <Typography id="add-car-heading" variant="h5" component="h2" gutterBottom>
-        Add Car
-      </Typography>
-      <Box component="form" onSubmit={submit} noValidate>
-        <Stack spacing={2}>
-          {(["make", "model", "year", "color"] as const).map((field) => (
-            <TextField
-              key={field}
-              required
-              label={labels[field]}
-              type={field === "year" ? "number" : "text"}
-              value={values[field]}
-              onChange={(event) => update(field, event.target.value)}
-              error={Boolean(errors[field])}
-              helperText={errors[field]}
-              disabled={loading}
-            />
-          ))}
-          <Button type="submit" variant="contained" disabled={loading}>
-            {loading ? "Adding car…" : "Add Car"}
-          </Button>
-          {success && <Alert severity="success">Car added successfully.</Alert>}
-          {error && <Alert severity="error">{error.message}</Alert>}
-        </Stack>
-      </Box>
-    </Box>
+    <Stack component="form" onSubmit={submit} spacing={2} noValidate>
+      <Typography variant="h5" component="h2">Add Car</Typography>
+      {message && <Alert severity="success" role="status">{message}</Alert>}
+      {requestError && <Alert severity="error" role="alert">{requestError}</Alert>}
+      {fields.map((field) => (
+        <TextField
+          key={field}
+          required
+          label={field[0]?.toUpperCase() + field.slice(1)}
+          type={field === "year" ? "number" : "text"}
+          value={values[field] ?? ""}
+          onChange={(event) => update(field, event.target.value)}
+          error={Boolean(errors[field])}
+          helperText={errors[field]}
+          inputProps={field === "year" ? { min: 1886, max: 2100 } : undefined}
+        />
+      ))}
+      <Button type="submit" variant="contained" disabled={adding}>
+        {adding ? "Adding…" : "Add Car"}
+      </Button>
+    </Stack>
   );
 }

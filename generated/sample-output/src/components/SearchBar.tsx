@@ -1,11 +1,11 @@
 import { TextField } from "@mui/material";
 
-export interface SearchBarProps {
+interface Props {
   value: string;
   onChange: (value: string) => void;
 }
 
-export default function SearchBar({ value, onChange }: SearchBarProps) {
+export default function SearchBar({ value, onChange }: Props) {
   return (
     <TextField
       fullWidth
@@ -13,7 +13,6 @@ export default function SearchBar({ value, onChange }: SearchBarProps) {
       value={value}
       onChange={(event) => onChange(event.target.value)}
       inputProps={{ "aria-label": "Search by model" }}
-      placeholder="e.g. Camry"
     />
   );
 }
