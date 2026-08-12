@@ -1,0 +1,96 @@
+# Car Inventory Browser — Application Specification
+
+Build a working **Car Inventory Browser** using the provided boilerplate.
+
+This spec deliberately differs from the primary spec. It exists to check that
+the agent implements what it is told rather than reproducing a remembered
+result.
+
+## Core Requirements
+
+### 1. Car Inventory
+
+Display a list of cars fetched through **Apollo Client** from a mock **GraphQL
+API** served using **MSW**, using a query named `GetCars`.
+
+Each car has `id`, `make`, `model`, `year`, `color`, and mobile/tablet/desktop
+image URLs.
+
+The UI must go through Apollo Client rather than importing mock data directly.
+
+### 2. Search by Make
+
+Add a search bar that filters the displayed cars by **make** (not model).
+
+* Case-insensitive.
+* Updates as the value changes.
+* An empty search shows all cars.
+* Show a clear empty state when nothing matches.
+
+### 3. Sorting
+
+Allow sorting by:
+
+* **Color**, alphabetically A–Z.
+* **Year**, **oldest first** (ascending).
+
+Sorting must work together with search and filtering.
+
+### 4. Year Filter
+
+Add a **year filter** control listing the years present in the inventory, plus
+an "All years" option.
+
+The year filter, the make search, and the sort must all compose: applying a year
+filter and a search together narrows by both.
+
+### 5. useCarFilters Hook
+
+Combine all filtering and sorting logic into a single reusable hook named:
+
+`useCarFilters()`
+
+It should take the car list and expose the search value, the selected year, the
+sort option, their setters, and the resulting visible cars. Keep this logic out
+of the presentation components.
+
+### 6. Car Detail
+
+Implement a `GetCar` query that fetches one car by id.
+
+Selecting a car shows its details, including its color and year. Provide a way
+to return to the full list.
+
+### 7. Responsive Images
+
+Render the appropriate image for the viewport:
+
+* Mobile: ≤ 640px
+* Tablet: 641px–1023px
+* Desktop: ≥ 1024px
+
+Prefer standards-based `<picture>` and `<source>` over duplicated viewport logic.
+
+### 8. Testing
+
+Provide an automated test suite covering:
+
+* Rendering cars from the mocked GraphQL API.
+* Search by make, including the empty state.
+* Sorting by color.
+* Sorting by year, oldest first.
+* The year filter, including combining it with search.
+* Loading and error states.
+
+Use the testing tools already in the boilerplate. The application must pass the
+existing test suite and the production build.
+
+## Explicitly Out of Scope
+
+**Do not build an Add Car form, and do not implement an `AddCar` mutation.**
+This application is read-only.
+
+## Architecture Expectations
+
+Preserve the boilerplate's architecture and conventions. Keep GraphQL operations
+separate from presentation components, and prefer small reusable components.
