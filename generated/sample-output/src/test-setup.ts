@@ -4,18 +4,24 @@ import { resetMockCars } from "@/mocks/handlers";
 import { cleanup } from "@testing-library/react";
 import { afterAll, afterEach, beforeAll } from "vitest";
 
-// This is the ONLY global test setup file; vitest.config.ts points at it.
-// Add global test setup here rather than creating a second setup module.
+function stripAbortSignal(fetchImpl: typeof globalThis.fetch): typeof globalThis.fetch {
+  return ((input: RequestInfo | URL, init?: RequestInit) => {
+    if (!init?.signal) return fetchImpl(input, init);
+    const sanitized: RequestInit = { ...init };
+    delete sanitized.signal;
+    return fetchImpl(input, sanitized);
+  }) as typeof globalThis.fetch;
+}
 
-// Start MSW server before all tests
-beforeAll(() => server.listen({ onUnhandledRequest: "error" }));
+beforeAll(() => {
+  server.listen({ onUnhandledRequest: "error" });
+  globalThis.fetch = stripAbortSignal(globalThis.fetch);
+});
 
-// Reset handlers and mutable mock state between tests
 afterEach(() => {
   cleanup();
   server.resetHandlers();
   resetMockCars();
 });
 
-// Clean up after all tests
 afterAll(() => server.close());

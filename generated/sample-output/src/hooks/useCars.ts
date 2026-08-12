@@ -1,16 +1,12 @@
+import { useCallback } from "react";
 import { useMutation, useQuery } from "@apollo/client";
 import { ADD_CAR, GET_CARS } from "@/graphql/queries";
 import type { Car } from "@/types";
 
-interface GetCarsData {
-  cars: Car[];
-}
+interface GetCarsData { cars: Car[]; }
+interface AddCarData { addCar: Car; }
 
-interface AddCarData {
-  addCar: Car;
-}
-
-interface AddCarVariables {
+export interface AddCarInput {
   make: string;
   model: string;
   year: number;
@@ -21,42 +17,28 @@ export interface UseCarsResult {
   cars: Car[];
   loading: boolean;
   error?: Error;
-  refetch: () => Promise<unknown>;
-  addCar: (variables: AddCarVariables) => Promise<Car>;
   adding: boolean;
   addError?: Error;
+  addedCar?: Car;
+  addCar: (input: AddCarInput) => Promise<Car>;
+  refresh: () => Promise<void>;
 }
 
-/** Fetches inventory through Apollo and exposes mutation/cache helpers for forms. */
 export default function useCars(): UseCarsResult {
   const { data, loading, error, refetch } = useQuery<GetCarsData>(GET_CARS);
-  const [executeAddCar, { loading: adding, error: addError }] =
-    useMutation<AddCarData, AddCarVariables>(ADD_CAR, {
-      update(cache, { data: mutationData }) {
-        const addedCar = mutationData?.addCar;
-        if (!addedCar) return;
+  const [executeAddCar, { loading: adding, error: addError, data: addedData }] =
+    useMutation<AddCarData>(ADD_CAR, { refetchQueries: [{ query: GET_CARS }] });
 
-        cache.updateQuery<GetCarsData>({ query: GET_CARS }, (current) => ({
-          cars: [...(current?.cars ?? []), addedCar],
-        }));
-      },
-    });
-
-  const addCar = async (variables: AddCarVariables): Promise<Car> => {
-    const result = await executeAddCar({ variables });
-    if (!result.data?.addCar) {
-      throw new Error("The server did not return the added car.");
-    }
+  const addCar = useCallback(async (input: AddCarInput): Promise<Car> => {
+    const result = await executeAddCar({ variables: input });
+    if (!result.data?.addCar) throw new Error("The server did not return the added car.");
     return result.data.addCar;
-  };
+  }, [executeAddCar]);
+
+  const refresh = useCallback(async () => { await refetch(); }, [refetch]);
 
   return {
-    cars: data?.cars ?? [],
-    loading,
-    error,
-    refetch,
-    addCar,
-    adding,
-    addError,
+    cars: data?.cars ?? [], loading, error, adding, addError,
+    addedCar: addedData?.addCar, addCar, refresh,
   };
 }
