@@ -8,9 +8,15 @@ __pycache__/
 # Environment variables / secrets
 .env
 .env.*
+!.env.example
 
-# Generated applications
-generated/
+# Generated applications. One sample output is committed so reviewers can run
+# the result without spending API credits; its build artifacts are not.
+generated/*
+!generated/sample-output/
+generated/sample-output/node_modules/
+generated/sample-output/dist/
+generated/sample-output/.vite/
 
 # IDE
 .vscode/
