@@ -9,4 +9,9 @@ export default defineConfig({
       "@": resolve(__dirname, "src"),
     },
   },
+  optimizeDeps: {
+    // src/mocks/server.ts is test-only. Without this the dep scanner finds it
+    // and fails trying to pre-bundle Node-only msw/node for the browser.
+    exclude: ["msw/node"],
+  },
 });
